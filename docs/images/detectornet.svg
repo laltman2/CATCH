@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 505" width="1180" height="505" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Layers of the DetectorNet of CATCH</title>
+  <desc id="d">An encoder halves the resolution five times while the channels grow from 3 to 160; a decoder returns to cells of 4 pixels, fusing the encoder features through skip connections; two convolutional heads give the heatmap logits and the offsets of the centers.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <rect width="1180" height="505" fill="#ffffff"/>
+<polygon points="20,160.0 26,156.4 126,156.4 120,160.0" fill="#c8c8c8" stroke="#333" stroke-width="1"/>
+<polygon points="120,160.0 126,156.4 126,256.4 120,260.0" fill="#a9a9a9" stroke="#333" stroke-width="1"/>
+<rect x="20" y="160.0" width="100" height="100" fill="#e6e6e6" stroke="#333" stroke-width="1"/>
+<text x="73.0" y="300.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >Input</text>
+<text x="73.0" y="318.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >H &#215; W</text>
+<text x="73.0" y="333.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >3 channels</text>
+<text x="73.0" y="352.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >deviation from</text>
+<text x="73.0" y="366.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >background, and</text>
+<text x="73.0" y="380.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >distance to the</text>
+<text x="73.0" y="394.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >edges</text>
+<polygon points="156,170.0 170,161.6 250,161.6 236,170.0" fill="#a9c93f" stroke="#333" stroke-width="1"/>
+<polygon points="236,170.0 250,161.6 250,241.6 236,250.0" fill="#7ea22a" stroke="#333" stroke-width="1"/>
+<rect x="156" y="170.0" width="80" height="80" fill="#d9e8a5" stroke="#333" stroke-width="1"/>
+<text x="203.0" y="300.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >stem</text>
+<text x="203.0" y="318.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >H/2 &#215; W/2</text>
+<text x="203.0" y="333.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >24 channels</text>
+<text x="203.0" y="352.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >5&#215;5 conv,</text>
+<text x="203.0" y="366.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >stride 2</text>
+<line x1="130.0" y1="210.0" x2="153.0" y2="210.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<polygon points="280,179.0 297,168.8 359,168.8 342,179.0" fill="#a9c93f" stroke="#333" stroke-width="1"/>
+<polygon points="342,179.0 359,168.8 359,230.8 342,241.0" fill="#7ea22a" stroke="#333" stroke-width="1"/>
+<rect x="280" y="179.0" width="62" height="62" fill="#d9e8a5" stroke="#333" stroke-width="1"/>
+<text x="319.5" y="300.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >s4</text>
+<text x="319.5" y="318.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >H/4 &#215; W/4</text>
+<text x="319.5" y="333.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >32 channels</text>
+<text x="319.5" y="352.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >3&#215;3 conv,</text>
+<text x="319.5" y="366.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >stride 2,</text>
+<text x="319.5" y="380.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >2 blocks</text>
+<line x1="254.0" y1="210.0" x2="277.0" y2="210.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<polygon points="389,186.0 413,171.6 461,171.6 437,186.0" fill="#a9c93f" stroke="#333" stroke-width="1"/>
+<polygon points="437,186.0 461,171.6 461,219.6 437,234.0" fill="#7ea22a" stroke="#333" stroke-width="1"/>
+<rect x="389" y="186.0" width="48" height="48" fill="#d9e8a5" stroke="#333" stroke-width="1"/>
+<text x="425.0" y="300.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >s8</text>
+<text x="425.0" y="318.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >H/8 &#215; W/8</text>
+<text x="425.0" y="333.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >64 channels</text>
+<text x="425.0" y="352.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >stride 2,</text>
+<text x="425.0" y="366.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >2 blocks</text>
+<line x1="363.0" y1="210.0" x2="386.0" y2="210.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<polygon points="491,191.0 520,173.6 558,173.6 529,191.0" fill="#a9c93f" stroke="#333" stroke-width="1"/>
+<polygon points="529,191.0 558,173.6 558,211.6 529,229.0" fill="#7ea22a" stroke="#333" stroke-width="1"/>
+<rect x="491" y="191.0" width="38" height="38" fill="#d9e8a5" stroke="#333" stroke-width="1"/>
+<text x="524.5" y="300.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >s16</text>
+<text x="524.5" y="318.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >H/16 &#215; W/16</text>
+<text x="524.5" y="333.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >96 channels</text>
+<text x="524.5" y="352.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >stride 2,</text>
+<text x="524.5" y="366.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >3 blocks,</text>
+<text x="524.5" y="380.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >last dilated 2</text>
+<line x1="465.0" y1="210.0" x2="488.0" y2="210.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<polygon points="588,195.0 626,172.2 656,172.2 618,195.0" fill="#a9c93f" stroke="#333" stroke-width="1"/>
+<polygon points="618,195.0 656,172.2 656,202.2 618,225.0" fill="#7ea22a" stroke="#333" stroke-width="1"/>
+<rect x="588" y="195.0" width="30" height="30" fill="#d9e8a5" stroke="#333" stroke-width="1"/>
+<text x="622.0" y="300.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >s32</text>
+<text x="622.0" y="318.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >H/32 &#215; W/32</text>
+<text x="622.0" y="333.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >160 channels</text>
+<text x="622.0" y="352.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >stride 2,</text>
+<text x="622.0" y="366.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >5 blocks,</text>
+<text x="622.0" y="380.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >dilations</text>
+<text x="622.0" y="394.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >1 2 4 2 1</text>
+<line x1="562.0" y1="210.0" x2="585.0" y2="210.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<polygon points="686,191.0 715,173.6 753,173.6 724,191.0" fill="#8fb4dc" stroke="#333" stroke-width="1"/>
+<polygon points="724,191.0 753,173.6 753,211.6 724,229.0" fill="#5b88b8" stroke="#333" stroke-width="1"/>
+<rect x="686" y="191.0" width="38" height="38" fill="#cfe0f2" stroke="#333" stroke-width="1"/>
+<text x="719.5" y="300.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >up16</text>
+<text x="719.5" y="318.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >H/16 &#215; W/16</text>
+<text x="719.5" y="333.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >96 channels</text>
+<text x="719.5" y="352.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >fuse with s16,</text>
+<text x="719.5" y="366.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >2 blocks</text>
+<line x1="660.0" y1="210.0" x2="683.0" y2="210.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<polygon points="783,186.0 807,171.6 855,171.6 831,186.0" fill="#8fb4dc" stroke="#333" stroke-width="1"/>
+<polygon points="831,186.0 855,171.6 855,219.6 831,234.0" fill="#5b88b8" stroke="#333" stroke-width="1"/>
+<rect x="783" y="186.0" width="48" height="48" fill="#cfe0f2" stroke="#333" stroke-width="1"/>
+<text x="819.0" y="300.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >up8</text>
+<text x="819.0" y="318.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >H/8 &#215; W/8</text>
+<text x="819.0" y="333.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >64 channels</text>
+<text x="819.0" y="352.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >fuse with s8,</text>
+<text x="819.0" y="366.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >2 blocks</text>
+<line x1="757.0" y1="210.0" x2="780.0" y2="210.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<polygon points="885,179.0 902,168.8 964,168.8 947,179.0" fill="#8fb4dc" stroke="#333" stroke-width="1"/>
+<polygon points="947,179.0 964,168.8 964,230.8 947,241.0" fill="#5b88b8" stroke="#333" stroke-width="1"/>
+<rect x="885" y="179.0" width="62" height="62" fill="#cfe0f2" stroke="#333" stroke-width="1"/>
+<text x="924.5" y="300.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >up4</text>
+<text x="924.5" y="318.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >H/4 &#215; W/4</text>
+<text x="924.5" y="333.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >32 channels</text>
+<text x="924.5" y="352.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >fuse with s4,</text>
+<text x="924.5" y="366.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >2 blocks</text>
+<line x1="859.0" y1="210.0" x2="882.0" y2="210.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M319.5,165.8 L319.5,60 L924.5,60 L924.5,162.8" fill="none" stroke="#666" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<path d="M425.0,168.6 L425.0,85 L819.0,85 L819.0,165.6" fill="none" stroke="#666" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<path d="M524.5,170.6 L524.5,110 L719.5,110 L719.5,167.6" fill="none" stroke="#666" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<text x="642.5" y="52.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" font-style="italic">skip connections (1&#215;1 conv, added after bilinear upsampling)</text>
+<rect x="1000" y="120" width="150" height="62" rx="5" fill="#e6e6e6" stroke="#333" stroke-width="1.3"/>
+<text x="1075.0" y="142.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#222" >heatmap head</text>
+<text x="1075.0" y="160.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >Block + 1&#215;1 conv</text>
+<line x1="968.0" y1="210.0" x2="998.0" y2="151.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="1000" y="235" width="150" height="62" rx="5" fill="#e6e6e6" stroke="#333" stroke-width="1.3"/>
+<text x="1075.0" y="257.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#222" >offset head</text>
+<text x="1075.0" y="275.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >Block + 1&#215;1 conv</text>
+<line x1="968.0" y1="210.0" x2="998.0" y2="266.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="1075.0" y="197.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >logit of a center in each cell</text>
+<text x="1075.0" y="212.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >H/4 &#215; W/4</text>
+<text x="1075.0" y="312.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >position inside the cell</text>
+<text x="1075.0" y="327.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >sigmoid, 2 &#215; H/4 &#215; W/4</text>
+<rect x="20" y="442" width="1140" height="52" rx="6" fill="#f6f6f6" stroke="#bbb"/>
+<text x="32.0" y="461.0" font-size="13" text-anchor="start" font-weight="bold" fill="#222" >Block</text>
+<text x="88.0" y="461.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333" >residual: depthwise 3&#215;3 conv (dilated as marked) &#8594; group norm &#8594; 1&#215;1 conv &#8594; GELU &#8594; depthwise 3&#215;3 conv &#8594; group norm &#8594; 1&#215;1 conv, added to the input, then GELU</text>
+<text x="32.0" y="481.0" font-size="12" text-anchor="start" font-weight="normal" fill="#555" >The sides H and W of a frame are padded to multiples of 32.  The slabs are not to scale: the front face stands for the spatial size and the thickness for the channels.  694,491 parameters.</text>
+</svg>

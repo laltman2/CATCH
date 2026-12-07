@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 305" width="1180" height="305" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Steps of the Localizer</title>
+  <desc id="d">A frame is normalized and rescaled, the DetectorNet predicts a heatmap of centers with offsets, peaks above a threshold are taken as detections, and each center is polished with the inversion symmetry of the hologram. Only the DetectorNet is learned.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <rect width="1180" height="305" fill="#ffffff"/>
+<rect x="20" y="70" width="110" height="170" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<text x="75.0" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222">Frame</text>
+<text x="75.0" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">a hologram</text>
+<text x="75.0" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">image, any</text>
+<text x="75.0" y="150.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">size</text>
+<rect x="175" y="70" width="165" height="170" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<circle cx="191" cy="86" r="10" fill="#fff" stroke="#777"/>
+<text x="191.0" y="90.0" font-size="12" text-anchor="middle" font-weight="bold" fill="#222">1</text>
+<text x="257.5" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222">Prepare</text>
+<text x="257.5" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">median to 1,</text>
+<text x="257.5" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">bad pixels to 1;</text>
+<text x="257.5" y="150.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">resized into the</text>
+<text x="257.5" y="165.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">trained scales</text>
+<text x="257.5" y="180.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">(1 to 2.5 reference</text>
+<text x="257.5" y="195.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">pixels)</text>
+<rect x="385" y="70" width="165" height="170" rx="7" fill="#eef6d6" stroke="#6f8f1f" stroke-width="2.5"/>
+<circle cx="401" cy="86" r="10" fill="#fff" stroke="#6f8f1f"/>
+<text x="401.0" y="90.0" font-size="12" text-anchor="middle" font-weight="bold" fill="#222">2</text>
+<text x="467.5" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222">DetectorNet</text>
+<text x="467.5" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">heatmap of</text>
+<text x="467.5" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">centers, with the</text>
+<text x="467.5" y="150.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">offset in the cell,</text>
+<text x="467.5" y="165.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">on cells of 4 pixels</text>
+<text x="467.5" y="180.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">(next figure)</text>
+<rect x="595" y="70" width="185" height="170" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<circle cx="611" cy="86" r="10" fill="#fff" stroke="#777"/>
+<text x="611.0" y="90.0" font-size="12" text-anchor="middle" font-weight="bold" fill="#222">3</text>
+<text x="687.5" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222">Peaks</text>
+<text x="687.5" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">sigmoid, 5&#215;5 local</text>
+<text x="687.5" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">maxima, strongest 40,</text>
+<text x="687.5" y="150.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">score at least the</text>
+<text x="687.5" y="165.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">threshold (0.35);</text>
+<text x="687.5" y="180.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">center = (cell + offset)</text>
+<text x="687.5" y="195.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">&#215; 4, back in the frame</text>
+<rect x="825" y="70" width="185" height="170" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<circle cx="841" cy="86" r="10" fill="#fff" stroke="#777"/>
+<text x="841.0" y="90.0" font-size="12" text-anchor="middle" font-weight="bold" fill="#222">4</text>
+<text x="917.5" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222">Polish</text>
+<text x="917.5" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">inversion symmetry of</text>
+<text x="917.5" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">the hologram: peak of</text>
+<text x="917.5" y="150.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">its masked autocorrelation</text>
+<text x="917.5" y="165.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">(256 px window);</text>
+<text x="917.5" y="180.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">kept within 1 px of</text>
+<text x="917.5" y="195.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">the detector's center</text>
+<rect x="1055" y="70" width="105" height="170" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<text x="1107.5" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222">Centers</text>
+<text x="1107.5" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">x_p, y_p</text>
+<text x="1107.5" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444">confidence</text>
+<line x1="130" y1="155.0" x2="175" y2="155.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="340" y1="155.0" x2="385" y2="155.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="550" y1="155.0" x2="595" y2="155.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="780" y1="155.0" x2="825" y2="155.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="1010" y1="155.0" x2="1055" y2="155.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="20" y="270" width="26" height="16" rx="4" fill="#eef6d6" stroke="#6f8f1f" stroke-width="2.5"/>
+<text x="54.0" y="283.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333">learned (trained on synthetic frames)</text>
+<rect x="340" y="270" width="26" height="16" rx="4" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<text x="374.0" y="283.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333">computed, no parameters</text>
+</svg>

@@ -74,3 +74,10 @@ CATCHapp
 fitter
     Software that refines a start by fitting the Lorenz-Mie theory to the
     hologram.  Not part of CATCH.
+
+Pages
+-----
+.. toctree::
+   :maxdepth: 1
+
+   localizer
