@@ -124,19 +124,24 @@ def coefficients(x: np.ndarray, m: np.ndarray
 
 
 def _step(state: torch.Tensor, cf: torch.Tensor, inv: torch.Tensor,
-          cos_t: torch.Tensor, k: torch.Tensor) -> torch.Tensor:
+          u: torch.Tensor, k: torch.Tensor) -> torch.Tensor:
     '''One partial wave of the sum, for all spheres and radii
 
-    ``state`` holds (pi_{n-1}, pi_n, xi_{n-2}, xi_{n-1} as re and im, and
-    the running sums E_r, E_theta, E_phi as re and im); complex numbers are
-    pairs of reals, which every backend supports.
+    ``state`` holds (d_n = pi_n - pi_{n-1}, pi_n, xi_{n-2}, xi_{n-1} as re
+    and im, and the running sums E_r, E_theta, E_phi as re and im); complex
+    numbers are pairs of reals, which every backend supports.  ``u`` is
+    ``1 - cos(theta)``: the angular functions are recurred on it and on
+    ``d`` because ``cos(theta)`` of a pixel close to the axis, rounded to
+    single precision, has lost the angle, which the recurrence amplifies
+    over the many orders of a large sphere.
     '''
-    (pi1, pi, xi2r, xi2i, xi1r, xi1i,
+    (d, pi, xi2r, xi2i, xi1r, xi1i,
      err, eri, etr, eti, epr, epi) = state.unbind(0)
     a0r, a0i, ar, ai, br, bi = cf.unbind(0)
-    sw = pi * cos_t
-    tw = sw - pi1
-    tau = pi1 - k * tw                        # -tau_n
+    up = u * pi
+    tw = d - up                               # pi_n cos(theta) - pi_{n-1}
+    tau = (pi - d) - k * tw                   # -tau_n
+    d_next = (1 + 1 / k) * tw - up
     xir = (2 * k - 1) * xi1r * inv - xi2r
     xii = (2 * k - 1) * xi1i * inv - xi2i
     dr = k * xir * inv - xi1r
@@ -144,7 +149,7 @@ def _step(state: torch.Tensor, cf: torch.Tensor, inv: torch.Tensor,
     mtr, mti, mpr, mpi = pi * xir, pi * xii, tau * xir, tau * xii
     ntr, nti, npr, npi = tau * dr, tau * di, pi * dr, pi * di
     return torch.stack([
-        pi, sw + (1 + 1 / k) * tw, xi1r, xi1i, xir, xii,
+        d_next, pi + d_next, xi1r, xi1i, xir, xii,
         err + a0r * mtr - a0i * mti, eri + a0r * mti + a0i * mtr,
         etr + ar * ntr - ai * nti - (br * mtr - bi * mti),
         eti + ar * nti + ai * ntr - (br * mti + bi * mtr),
@@ -173,9 +178,10 @@ class RadialModel:
     dtype : torch.dtype or None
         Precision of the sum.  Default: None, which is ``torch.float64``
         except on Apple's GPU (``mps``), which has no double precision.
-        In single precision the profiles of large spheres close to the
-        focal plane (``a_p`` above 4 um and ``z_p`` below about six radii)
-        are off by up to 0.02, elsewhere by less than 1e-3.
+        In single precision the profiles are off by less than 1e-6 for
+        ``a_p`` of 0.5 um, by less than about 1e-4 up to 5 um at ``z_p``
+        of 200 pixels or more, and by up to 5e-4 for a sphere of 5 um
+        whose surface is within a few radii of the focal plane.
     compile : bool
         Compile the step of the partial-wave sum with ``torch.compile``
         (one fused kernel per partial wave instead of dozens of small ones,
@@ -269,13 +275,14 @@ class RadialModel:
         cf = T(np.stack([an0.real, an0.imag, an.real, an.imag,
                          bn.real, bn.imag]))
         inv, cos_t, sin_t = T(1 / kr), T(kz / kr), T(krho / kr)
+        u = T(krho ** 2 / (kr * (kr + kz)))      # 1 - cos(theta)
         rr, ri = T(np.cos(phase)), T(np.sin(phase))
         one, zero = torch.ones_like(inv), torch.zeros_like(inv)
         # xi_{-1} = 1 and xi_0 = -i once exp(i k r) is factored out
-        state = torch.stack([zero, one, one, zero, zero, -one,
+        state = torch.stack([one, one, one, zero, zero, -one,
                              zero, zero, zero, zero, zero, zero])
         for k in range(1, L):
-            state = self.step(state, cf[:, :, k:k + 1], inv, cos_t,
+            state = self.step(state, cf[:, :, k:k + 1], inv, u,
                               self._k(k))
         err, eri, etr, eti, epr, epi = state[6:].unbind(0)
 

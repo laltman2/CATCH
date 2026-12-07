@@ -104,6 +104,16 @@ class TestRadialModel(unittest.TestCase):
                                    whole(z, a, n).numpy())
 
 
+    def test_single_precision_keeps_large_spheres_accurate(self) -> None:
+        radii = np.arange(0., 200.)
+        double = RadialModel(radii, 0.447, 0.048, 1.34, compile=False)
+        single = RadialModel(radii, 0.447, 0.048, 1.34, dtype=torch.float32,
+                             compile=False)
+        z, a, n = np.array([400., 200.]), np.array([5., 3.]), np.full(2, 1.45)
+        error = (single(z, a, n).double() - double(z, a, n)).abs().max()
+        self.assertLess(float(error), 5e-4)
+
+
 class TestEmpty(unittest.TestCase):
 
     def test_no_spheres(self) -> None:

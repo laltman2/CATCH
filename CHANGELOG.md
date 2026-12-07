@@ -153,6 +153,13 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
 * Dependencies: `torchvision` is no longer needed; extras `fit` and `train`
   (pylorenzmie).
 
+* The Lorenz-Mie model of the Estimator recurs the angular functions on
+  `1 - cos(theta)` instead of `cos(theta)`, which single precision rounds
+  to a value that has lost the angle near the axis.  Against double
+  precision, for radii of 0.5 to 5 um at heights of 100 to 700 pixels, the
+  median error of a profile on Apple's GPU falls from 5.6e-5 to 3.8e-6 and
+  the worst from 2.1e-2 to 4.8e-4.
+
 ### Removed
 
 * The YOLOv5 Localizer and the crop Estimator of CATCH 2 (`TorchEstimator`,
