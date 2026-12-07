@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 330" width="1100" height="330" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Block diagram of CATCH</title>
+  <desc id="d">A hologram frame enters the Localizer, which passes particle centers to the Estimator. Together they form CATCH, with an instrument interface at its boundary. The Estimator returns ranked starts, which an external fitter can use. CATCHapp runs the frame through CATCH and optionally hands the starts to the fitter.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="330" fill="#ffffff"/>
+
+  <!-- CATCHapp wrapper -->
+  <rect x="10" y="10" width="750" height="310" rx="10" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <text x="24" y="32" font-size="14" fill="#666" font-style="italic">CATCHapp (convenience pipeline)</text>
+
+  <!-- CATCH boundary -->
+  <rect x="170" y="48" width="570" height="252" rx="10" fill="#eef4fb" stroke="#2c5d8f" stroke-width="2"/>
+  <text x="186" y="72" font-size="18" font-weight="bold" fill="#2c5d8f">CATCH</text>
+
+  <!-- input -->
+  <rect x="30" y="110" width="100" height="80" rx="6" fill="#fff" stroke="#333" stroke-width="1.5"/>
+  <text x="80" y="146" font-size="14" text-anchor="middle" fill="#222">Hologram</text>
+  <text x="80" y="164" font-size="14" text-anchor="middle" fill="#222">frame</text>
+  <line x1="130" y1="150" x2="200" y2="150" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Localizer -->
+  <rect x="200" y="100" width="170" height="100" rx="6" fill="#fff" stroke="#2c5d8f" stroke-width="2"/>
+  <text x="285" y="143" font-size="17" font-weight="bold" text-anchor="middle" fill="#222">Localizer</text>
+  <text x="285" y="164" font-size="12" text-anchor="middle" fill="#555">heatmap network</text>
+  <text x="285" y="180" font-size="12" text-anchor="middle" fill="#555">+ symmetry center</text>
+
+  <!-- centers -->
+  <line x1="370" y1="150" x2="530" y2="150" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="450" y="122" font-size="12" text-anchor="middle" fill="#333">centers</text>
+  <text x="450" y="138" font-size="12" text-anchor="middle" fill="#333">x_p, y_p</text>
+
+  <!-- Estimator -->
+  <rect x="530" y="100" width="180" height="100" rx="6" fill="#fff" stroke="#2c5d8f" stroke-width="2"/>
+  <text x="620" y="143" font-size="17" font-weight="bold" text-anchor="middle" fill="#222">Estimator</text>
+  <text x="620" y="164" font-size="12" text-anchor="middle" fill="#555">profile network</text>
+  <text x="620" y="180" font-size="12" text-anchor="middle" fill="#555">+ Lorenz-Mie check</text>
+
+  <!-- instrument interface -->
+  <rect x="190" y="226" width="530" height="56" rx="6" fill="#fff" stroke="#2c5d8f" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <text x="455" y="249" font-size="14" font-weight="bold" text-anchor="middle" fill="#222">Instrument interface</text>
+  <text x="455" y="268" font-size="12" text-anchor="middle" fill="#555">camera pixels and wavelength  &#8596;  reference instrument the networks were trained for</text>
+  <line x1="285" y1="200" x2="285" y2="226" stroke="#2c5d8f" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <line x1="620" y1="200" x2="620" y2="226" stroke="#2c5d8f" stroke-width="1.2" stroke-dasharray="3 3"/>
+
+  <!-- starts, to the external fitter -->
+  <line x1="710" y1="150" x2="900" y2="150" stroke="#333" stroke-width="1.5" stroke-dasharray="7 4" marker-end="url(#arrow)"/>
+  <text x="805" y="124" font-size="12" text-anchor="middle" fill="#333">ranked starts</text>
+  <text x="805" y="140" font-size="12" text-anchor="middle" fill="#333">z_p, a_p, n_p</text>
+  <text x="805" y="174" font-size="12" text-anchor="middle" fill="#666" font-style="italic">fit=True</text>
+
+  <!-- external fitter -->
+  <rect x="900" y="100" width="190" height="100" rx="6" fill="#fff" stroke="#888" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <text x="995" y="143" font-size="17" font-weight="bold" text-anchor="middle" fill="#555">Fitter</text>
+  <text x="995" y="164" font-size="12" text-anchor="middle" fill="#666">external: pylorenzmie,</text>
+  <text x="995" y="180" font-size="12" text-anchor="middle" fill="#666">holopy, ...</text>
+</svg>

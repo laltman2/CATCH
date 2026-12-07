@@ -34,6 +34,7 @@ before relying on them (:doc:`evaluation`).
    :caption: Contents
 
    quickstart
+   architecture/index
    conventions
    training
    evaluation
