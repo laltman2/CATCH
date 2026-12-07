@@ -112,10 +112,11 @@ class DetectorNet(nn.Module):
     Parameters
     ----------
     w : tuple of int
-        Channels of the six stages.  Default: (24, 32, 64, 96, 160, 224)
+        Channels of the five stages (the stem and the four stages of the
+        encoder).  Default: (24, 32, 64, 96, 160)
     '''
 
-    def __init__(self, w: tuple[int, ...] = (24, 32, 64, 96, 160, 224)
+    def __init__(self, w: tuple[int, ...] = (24, 32, 64, 96, 160)
                  ) -> None:
         super().__init__()
         self.stem = nn.Sequential(nn.Conv2d(3, w[0], 5, 2, 2, bias=False),
