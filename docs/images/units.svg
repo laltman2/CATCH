@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 330" width="1180" height="330" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Conversion between the camera and the reference instrument</title>
+  <desc id="d">The frame is resized to the pixel of the reference instrument for the networks, and the estimates are converted back to the units of the camera.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <rect width="1180" height="330" fill="#ffffff"/>
+<rect x="20" y="40" width="300" height="200" rx="7" fill="#fff" stroke="#777" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="170.0" y="62.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222" >The camera</text>
+<rect x="860" y="40" width="300" height="200" rx="7" fill="#fff" stroke="#6f8f1f" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="1010.0" y="62.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222" >Reference instrument</text>
+<text x="170.0" y="86.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >the frame, in camera pixels</text>
+<text x="170.0" y="104.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >the instrument: wavelength,</text>
+<text x="170.0" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >magnification [um per pixel], n_m</text>
+<text x="1010.0" y="86.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >what the networks see:</text>
+<text x="1010.0" y="104.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >pixels of 0.048 um, wavelength 0.447 um</text>
+<text x="1010.0" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >in a medium of index 1.34</text>
+<rect x="420" y="70" width="340" height="80" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<text x="590.0" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222" >to the reference</text>
+<text x="590.0" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >scale = pixel_ratio(instrument)</text>
+<text x="590.0" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >resize the frame; space the rings by 1/scale</text>
+<rect x="420" y="165" width="340" height="80" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<text x="590.0" y="191.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222" >from the reference</text>
+<text x="590.0" y="215.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >from_reference(z_p, a_p, n_p, instrument)</text>
+<text x="590.0" y="230.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >z_p / scale,   a_p &#215; &#955;/&#955;_ref,   n_p &#215; n_m/n_ref</text>
+<line x1="320.0" y1="110.0" x2="420.0" y2="110.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="760.0" y1="110.0" x2="860.0" y2="110.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="860.0" y1="205.0" x2="760.0" y2="205.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="420.0" y1="205.0" x2="320.0" y2="205.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="170.0" y="215.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >z_p [camera pixels], a_p [um],</text>
+<text x="170.0" y="231.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >n_p, in the camera's medium</text>
+<text x="590.0" y="300.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#555" >Both steps are exact for the Lorenz-Mie theory of an ideal sphere.</text>
+</svg>
