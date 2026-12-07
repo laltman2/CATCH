@@ -81,3 +81,4 @@ Pages
    :maxdepth: 1
 
    localizer
+   estimator

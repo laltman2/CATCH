@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 305" width="1240" height="305" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Steps of the Estimator</title>
+  <desc id="d">The radial profile of the hologram of each particle is measured; a one-dimensional network proposes 64 candidates for the height, radius and index; each candidate is checked against the profile with the Lorenz-Mie theory; the best are the starts of a fit. Only the network is learned.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <rect width="1240" height="305" fill="#ffffff"/>
+<rect x="20" y="70" width="112" height="170" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<text x="76.0" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222" >Inputs</text>
+<text x="76.0" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >the frame,</text>
+<text x="76.0" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >the centers</text>
+<text x="76.0" y="150.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >of the</text>
+<text x="76.0" y="165.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >particles,</text>
+<text x="76.0" y="180.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >the camera</text>
+<rect x="194" y="70" width="168" height="170" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<circle cx="210" cy="86" r="10" fill="#fff" stroke="#777"/>
+<text x="210.0" y="90.0" font-size="12" text-anchor="middle" font-weight="bold" fill="#222" >1</text>
+<text x="278.0" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222" >Profile</text>
+<text x="278.0" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >median of the pixels</text>
+<text x="278.0" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >on 640 rings, 2 to 1,280</text>
+<text x="278.0" y="150.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >reference pixels;</text>
+<text x="278.0" y="165.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >saturated and outside</text>
+<text x="278.0" y="180.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >pixels are left out</text>
+<rect x="424" y="70" width="168" height="170" rx="7" fill="#eef6d6" stroke="#6f8f1f" stroke-width="2.5"/>
+<circle cx="440" cy="86" r="10" fill="#fff" stroke="#6f8f1f"/>
+<text x="440.0" y="90.0" font-size="12" text-anchor="middle" font-weight="bold" fill="#222" >2</text>
+<text x="508.0" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222" >ProfileNet</text>
+<text x="508.0" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >a 1D network reads</text>
+<text x="508.0" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >the profile and</text>
+<text x="508.0" y="150.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >proposes 64 candidates</text>
+<text x="508.0" y="165.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >for z_p, a_p, n_p</text>
+<text x="508.0" y="180.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >(next figure)</text>
+<rect x="654" y="70" width="168" height="170" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<circle cx="670" cy="86" r="10" fill="#fff" stroke="#777"/>
+<text x="670.0" y="90.0" font-size="12" text-anchor="middle" font-weight="bold" fill="#222" >3</text>
+<text x="738.0" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222" >Check</text>
+<text x="738.0" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >Lorenz-Mie profile of</text>
+<text x="738.0" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >every candidate, on a</text>
+<text x="738.0" y="150.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >GPU; robust misfit</text>
+<text x="738.0" y="165.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >against the measured</text>
+<text x="738.0" y="180.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >profile</text>
+<rect x="884" y="70" width="168" height="170" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<circle cx="900" cy="86" r="10" fill="#fff" stroke="#777"/>
+<text x="900.0" y="90.0" font-size="12" text-anchor="middle" font-weight="bold" fill="#222" >4</text>
+<text x="968.0" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222" >Rank</text>
+<text x="968.0" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >best 3, and best 2 with</text>
+<text x="968.0" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >n_p in the preferred</text>
+<text x="968.0" y="150.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >range; a scan of a_p and</text>
+<text x="968.0" y="165.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >n_p if none is in it</text>
+<rect x="1114" y="70" width="106" height="170" rx="7" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<text x="1167.0" y="96.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#222" >Starts</text>
+<text x="1167.0" y="120.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >z_p, a_p, n_p</text>
+<text x="1167.0" y="135.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >misfit, snr,</text>
+<text x="1167.0" y="150.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >in the units</text>
+<text x="1167.0" y="165.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#444" >of the camera</text>
+<line x1="132.0" y1="155.0" x2="194.0" y2="155.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="362.0" y1="155.0" x2="424.0" y2="155.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="393.0" y="147.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >profile</text>
+<line x1="592.0" y1="155.0" x2="654.0" y2="155.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="623.0" y="134.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >64</text>
+<text x="623.0" y="147.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >candidates</text>
+<line x1="822.0" y1="155.0" x2="884.0" y2="155.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="853.0" y="134.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >64</text>
+<text x="853.0" y="147.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >misfits</text>
+<line x1="1052.0" y1="155.0" x2="1114.0" y2="155.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="1083.0" y="147.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >starts</text>
+<rect x="20" y="270" width="26" height="16" rx="4" fill="#eef6d6" stroke="#6f8f1f" stroke-width="2.5"/>
+<text x="54.0" y="283.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333" >learned (trained on synthetic profiles)</text>
+<rect x="360" y="270" width="26" height="16" rx="4" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<text x="394.0" y="283.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333" >computed, no parameters</text>
+</svg>

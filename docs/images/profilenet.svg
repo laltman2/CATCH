@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 490" width="1250" height="490" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Layers of the ProfileNet of CATCH</title>
+  <desc id="d">A one-dimensional convolutional network halves the length of the radial profile five times while the channels grow from 4 to 192, then two linear layers give 64 candidates, each with three scaled logarithms of the properties and a logit.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <rect width="1250" height="490" fill="#ffffff"/>
+<polygon points="60,130.0 65,127.0 81,127.0 76,130.0" fill="#c8c8c8" stroke="#333"/>
+<polygon points="76,130.0 81,127.0 81,277.0 76,280.0" fill="#a9a9a9" stroke="#333"/>
+<rect x="60" y="130.0" width="16" height="150" fill="#e6e6e6" stroke="#333"/>
+<text x="70.5" y="305.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >Input</text>
+<text x="70.5" y="322.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >4 &#215; 640</text>
+<text x="70.5" y="340.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >b &#8722; 1 at three</text>
+<text x="70.5" y="354.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >scales, and the</text>
+<text x="70.5" y="368.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >mask</text>
+<polygon points="159,149.0 175,139.4 191,139.4 175,149.0" fill="#a9c93f" stroke="#333"/>
+<polygon points="175,149.0 191,139.4 191,251.4 175,261.0" fill="#7ea22a" stroke="#333"/>
+<rect x="159" y="149.0" width="16" height="112" fill="#d9e8a5" stroke="#333"/>
+<text x="175.0" y="305.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >stem</text>
+<text x="175.0" y="322.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >48 &#215; 320</text>
+<text x="175.0" y="340.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >conv 7, stride 2</text>
+<text x="175.0" y="354.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >2 blocks</text>
+<line x1="85.0" y1="205.0" x2="156.0" y2="205.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<polygon points="269,164.0 288,152.6 304,152.6 285,164.0" fill="#a9c93f" stroke="#333"/>
+<polygon points="285,164.0 304,152.6 304,234.6 285,246.0" fill="#7ea22a" stroke="#333"/>
+<rect x="269" y="164.0" width="16" height="82" fill="#d9e8a5" stroke="#333"/>
+<text x="286.5" y="305.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >stage 2</text>
+<text x="286.5" y="322.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >64 &#215; 160</text>
+<text x="286.5" y="340.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >conv 4, stride 2</text>
+<text x="286.5" y="354.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >2 blocks</text>
+<line x1="195.0" y1="205.0" x2="266.0" y2="205.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<polygon points="382,175.0 406,160.6 422,160.6 398,175.0" fill="#a9c93f" stroke="#333"/>
+<polygon points="398,175.0 422,160.6 422,220.6 398,235.0" fill="#7ea22a" stroke="#333"/>
+<rect x="382" y="175.0" width="16" height="60" fill="#d9e8a5" stroke="#333"/>
+<text x="402.0" y="305.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >stage 3</text>
+<text x="402.0" y="322.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >96 &#215; 80</text>
+<text x="402.0" y="340.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >conv 4, stride 2</text>
+<text x="402.0" y="354.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >2 blocks</text>
+<line x1="308.0" y1="205.0" x2="379.0" y2="205.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<polygon points="500,183.0 528,166.2 544,166.2 516,183.0" fill="#a9c93f" stroke="#333"/>
+<polygon points="516,183.0 544,166.2 544,210.2 516,227.0" fill="#7ea22a" stroke="#333"/>
+<rect x="500" y="183.0" width="16" height="44" fill="#d9e8a5" stroke="#333"/>
+<text x="522.0" y="305.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >stage 4</text>
+<text x="522.0" y="322.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >128 &#215; 40</text>
+<text x="522.0" y="340.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >conv 4, stride 2</text>
+<text x="522.0" y="354.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >2 blocks</text>
+<line x1="426.0" y1="205.0" x2="497.0" y2="205.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<polygon points="622,189.0 656,168.6 672,168.6 638,189.0" fill="#a9c93f" stroke="#333"/>
+<polygon points="638,189.0 672,168.6 672,200.6 638,221.0" fill="#7ea22a" stroke="#333"/>
+<rect x="622" y="189.0" width="16" height="32" fill="#d9e8a5" stroke="#333"/>
+<text x="647.0" y="305.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >stage 5</text>
+<text x="647.0" y="322.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >192 &#215; 20</text>
+<text x="647.0" y="340.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >conv 4, stride 2</text>
+<text x="647.0" y="354.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >2 blocks</text>
+<line x1="548.0" y1="205.0" x2="619.0" y2="205.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="750" y="130.0" width="20" height="150" fill="#e6e6e6" stroke="#333"/>
+<line x1="676.0" y1="205.0" x2="747.0" y2="205.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="760.0" y="305.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >flatten</text>
+<text x="760.0" y="322.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >3,840</text>
+<rect x="848" y="157.0" width="20" height="96" fill="#e6e6e6" stroke="#333"/>
+<line x1="774.0" y1="205.0" x2="845.0" y2="205.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="858.0" y="305.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >linear</text>
+<text x="858.0" y="322.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >768</text>
+<text x="858.0" y="337.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >GELU</text>
+<rect x="946" y="171.0" width="20" height="68" fill="#e6e6e6" stroke="#333"/>
+<line x1="872.0" y1="205.0" x2="943.0" y2="205.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="956.0" y="305.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >linear</text>
+<text x="956.0" y="322.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >256</text>
+<rect x="1044" y="130" width="190" height="150" rx="6" fill="#f3f3f3" stroke="#777" stroke-width="1.5"/>
+<line x1="970.0" y1="205.0" x2="1041.0" y2="205.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="1139.0" y="155.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#222" >64 candidates</text>
+<text x="1139.0" y="177.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >each: ln z_p, ln a_p,</text>
+<text x="1139.0" y="194.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >ln(n_p &#8722; n_m), a logit</text>
+<text x="1139.0" y="211.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" ></text>
+<text x="1139.0" y="228.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >properties = exp(p/100 + c),</text>
+<text x="1139.0" y="245.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >in reference pixels,</text>
+<text x="1139.0" y="262.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >um, and refractive index</text>
+<rect x="20" y="390" width="1210" height="70" rx="6" fill="#f6f6f6" stroke="#bbb"/>
+<text x="32.0" y="409.0" font-size="13" text-anchor="start" font-weight="bold" fill="#222" >Block</text>
+<text x="88.0" y="409.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333" >residual: conv 7 (dilation 1 in the first, 2 in the second block of a stage)</text>
+<text x="88.0" y="425.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333" >&#8594; group norm &#8594; GELU &#8594; conv 7 &#8594; group norm, added to the input, then GELU</text>
+<text x="32.0" y="444.0" font-size="12" text-anchor="start" font-weight="normal" fill="#555" >Sizes are channels &#215; radii.  The slabs are not to scale: the height stands for the number of radii and the thickness for the channels.  5,267,472 parameters.</text>
+</svg>
