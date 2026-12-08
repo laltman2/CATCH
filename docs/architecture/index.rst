@@ -83,3 +83,4 @@ Pages
    localizer
    estimator
    units
+   fitting
