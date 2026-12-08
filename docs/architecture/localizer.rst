@@ -13,7 +13,10 @@ that is the Estimator's work (:doc:`../conventions`).
    :align: center
    :width: 100%
 
-   The steps of the Localizer.  Only the DetectorNet is learned.
+   The steps of the Localizer.  Only the DetectorNet is learned.  Below, a
+   frame and the heatmap that the DetectorNet makes of it (the square root
+   of the score, with the peaks enlarged to be visible): each hologram is
+   one bright cell.
 
 The steps
 ---------

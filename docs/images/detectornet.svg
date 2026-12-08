@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 505" width="1180" height="505" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
   <title id="t">Layers of the DetectorNet of CATCH</title>
   <desc id="d">An encoder halves the resolution five times while the channels grow from 3 to 160; a decoder returns to cells of 4 pixels, fusing the encoder features through skip connections; two convolutional heads give the heatmap logits and the offsets of the centers.</desc>
-  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9a9a9a"/></marker></defs>
   <rect width="1180" height="505" fill="#ffffff"/>
 <polygon points="20,160.0 26,156.4 126,156.4 120,160.0" fill="#c8c8c8" stroke="#333" stroke-width="1"/>
 <polygon points="120,160.0 126,156.4 126,256.4 120,260.0" fill="#a9a9a9" stroke="#333" stroke-width="1"/>
@@ -89,9 +89,9 @@
 <text x="924.5" y="352.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >fuse with s4,</text>
 <text x="924.5" y="366.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" >2 blocks</text>
 <line x1="859.0" y1="210.0" x2="882.0" y2="210.0" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
-<path d="M319.5,165.8 L319.5,60 L924.5,60 L924.5,162.8" fill="none" stroke="#666" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#a)"/>
-<path d="M425.0,168.6 L425.0,85 L819.0,85 L819.0,165.6" fill="none" stroke="#666" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#a)"/>
-<path d="M524.5,170.6 L524.5,110 L719.5,110 L719.5,167.6" fill="none" stroke="#666" stroke-width="1.3" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<path d="M319.5,165.8 L319.5,60 L924.5,60 L924.5,162.8" fill="none" stroke="#9a9a9a" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M425.0,168.6 L425.0,85 L819.0,85 L819.0,165.6" fill="none" stroke="#9a9a9a" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M524.5,170.6 L524.5,110 L719.5,110 L719.5,167.6" fill="none" stroke="#9a9a9a" stroke-width="4" stroke-linejoin="round" marker-end="url(#b)"/>
 <text x="642.5" y="52.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#666" font-style="italic">skip connections (1&#215;1 conv, added after bilinear upsampling)</text>
 <rect x="1000" y="120" width="150" height="62" rx="5" fill="#e6e6e6" stroke="#333" stroke-width="1.3"/>
 <text x="1075.0" y="142.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#222" >heatmap head</text>
@@ -105,6 +105,13 @@
 <text x="1075.0" y="212.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >H/4 &#215; W/4</text>
 <text x="1075.0" y="312.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >position inside the cell</text>
 <text x="1075.0" y="327.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#444" >sigmoid, 2 &#215; H/4 &#215; W/4</text>
+<text x="20" y="429" font-size="12" text-anchor="start" font-weight="bold" fill="#222" >Legend</text>
+<polygon points="84,418 88,414 106,414 102,418" fill="#a9c93f" stroke="#333" stroke-width="1"/><polygon points="102,418 106,414 106,428 102,432" fill="#7ea22a" stroke="#333" stroke-width="1"/><rect x="84" y="418" width="18" height="14" fill="#d9e8a5" stroke="#333" stroke-width="1"/><text x="112" y="429" font-size="12" text-anchor="start" font-weight="normal" fill="#333" >encoder stage (stride 2)</text>
+<polygon points="280,418 284,414 302,414 298,418" fill="#8fb4dc" stroke="#333" stroke-width="1"/><polygon points="298,418 302,414 302,428 298,432" fill="#5b88b8" stroke="#333" stroke-width="1"/><rect x="280" y="418" width="18" height="14" fill="#cfe0f2" stroke="#333" stroke-width="1"/><text x="308" y="429" font-size="12" text-anchor="start" font-weight="normal" fill="#333" >decoder stage (upsampling, fusion)</text>
+<rect x="526" y="415" width="26" height="16" rx="3" fill="#e6e6e6" stroke="#333" stroke-width="1.3"/>
+<text x="560" y="429" font-size="12" text-anchor="start" font-weight="normal" fill="#333" >head</text>
+<line x1="618" y1="423" x2="660" y2="423" stroke="#9a9a9a" stroke-width="4"/><path d="M660,416.5 L669,423 L660,429.5 z" fill="#9a9a9a"/>
+<text x="678" y="429" font-size="12" text-anchor="start" font-weight="normal" fill="#333" >skip connection</text>
 <rect x="20" y="442" width="1140" height="52" rx="6" fill="#f6f6f6" stroke="#bbb"/>
 <text x="32.0" y="461.0" font-size="13" text-anchor="start" font-weight="bold" fill="#222" >Block</text>
 <text x="88.0" y="461.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333" >residual: depthwise 3&#215;3 conv (dilated as marked) &#8594; group norm &#8594; 1&#215;1 conv &#8594; GELU &#8594; depthwise 3&#215;3 conv &#8594; group norm &#8594; 1&#215;1 conv, added to the input, then GELU</text>
