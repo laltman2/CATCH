@@ -40,6 +40,34 @@ def spheres(count, seed=0):
     return z, a, n
 
 
+def bessel_coefficients(x, m, last):
+    '''The Mie coefficients a_n and b_n for n = 1 to ``last``, directly from
+    the spherical Bessel functions of scipy (Bohren and Huffman)'''
+    from scipy.special import spherical_jn, spherical_yn
+    n = np.arange(1, last + 1)
+
+    def psi(z):
+        return z * spherical_jn(n, z)
+
+    def dpsi(z):
+        return spherical_jn(n, z) + z * spherical_jn(n, z, derivative=True)
+
+    def xi(z):
+        return z * (spherical_jn(n, z) + 1j * spherical_yn(n, z))
+
+    def dxi(z):
+        return ((spherical_jn(n, z) + 1j * spherical_yn(n, z))
+                + z * (spherical_jn(n, z, derivative=True)
+                       + 1j * spherical_yn(n, z, derivative=True)))
+
+    mx = m * x
+    a = ((m * psi(mx) * dpsi(x) - psi(x) * dpsi(mx))
+         / (m * psi(mx) * dxi(x) - xi(x) * dpsi(mx)))
+    b = ((psi(mx) * dpsi(x) - m * psi(x) * dpsi(mx))
+         / (psi(mx) * dxi(x) - m * xi(x) * dpsi(mx)))
+    return a, b
+
+
 class TestCoefficients(unittest.TestCase):
 
     def test_orders(self) -> None:
@@ -59,6 +87,32 @@ class TestCoefficients(unittest.TestCase):
     def test_empty(self) -> None:
         a, b = coefficients(np.zeros(0), np.zeros(0))
         self.assertEqual(a.shape, (0, 1))
+
+    def test_vary_smoothly_where_the_size_parameter_is_a_multiple_of_pi(
+            self) -> None:
+        '''The coefficients have no feature at x = n pi (they once had one:
+        the recurrence divided by sin x, and was wrong by 0.4 at 5 pi).'''
+        m = np.array([1.59 / 1.33])
+        for n in (3, 5, 10):
+            with self.subTest(x=f'{n} pi'):
+                x = np.array([n * np.pi])
+                a, b = coefficients(x, m)
+                last = orders(x)[0] + 1
+                for step in (-1e-7, 1e-7):
+                    a1, b1 = coefficients(x + step, m)
+                    self.assertLess(np.max(np.abs(a1 - a)[:, :last]), 1e-4)
+                    self.assertLess(np.max(np.abs(b1 - b)[:, :last]), 1e-4)
+
+    @unittest.skipUnless(find_spec('scipy'), 'scipy is not installed')
+    def test_agree_with_the_spherical_bessel_functions_at_n_pi(self) -> None:
+        m = 1.59 / 1.33
+        for x in (3 * np.pi, 5 * np.pi, 10 * np.pi, 15.5):
+            with self.subTest(x=x):
+                last = orders(np.array([x]))[0]
+                ea, eb = bessel_coefficients(x, m, last)
+                a, b = coefficients(np.array([x]), np.array([m]))
+                np.testing.assert_allclose(a[0, 1:last + 1], ea, atol=1e-10)
+                np.testing.assert_allclose(b[0, 1:last + 1], eb, atol=1e-10)
 
     @unittest.skipUnless(HAVE_PYLORENZMIE, 'pylorenzmie is not installed')
     def test_agree_with_pylorenzmie(self) -> None:

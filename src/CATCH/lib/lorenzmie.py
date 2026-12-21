@@ -103,16 +103,22 @@ def coefficients(x: np.ndarray, m: np.ndarray
     zeta = np.zeros((K, L), complex)
     psi[:, 0] = np.sin(x)
     zeta[:, 0] = -1j * np.exp(1j * x)
-    psizeta = .5 * (1. - np.exp(2j * x))
     D3 = 1j * np.ones(K, complex)
-    for n in range(1, L):
-        live = n <= nstop
-        f1 = n / x - D_out[:, n - 1]
-        f3 = n / x - D3
-        psi[:, n] = np.where(live, psi[:, n - 1] * f1, 0.)
-        zeta[:, n] = np.where(live, zeta[:, n - 1] * f3, 1.)
-        psizeta = np.where(live, psizeta * f1 * f3, 1.)
-        D3 = D_out[:, n] + 1j / psizeta
+    with np.errstate(divide='ignore', invalid='ignore'):
+        for n in range(1, L):
+            live = n <= nstop
+            f3 = n / x - D3
+            if n == 1:
+                # D_out[:, 0] is a cotangent, which the downward recurrence
+                # gets by cancellation: wrong where sin(x) = 0
+                first = np.sin(x) / x - np.cos(x)
+            else:
+                first = psi[:, n - 1] * (n / x - D_out[:, n - 1])
+            psi[:, n] = np.where(live, first, 0.)
+            zeta[:, n] = np.where(live, zeta[:, n - 1] * f3, 1.)
+            # the outgoing wave, directly: the product that gave it
+            # divided by zero where sin(x) = 0
+            D3 = np.where(live, 1. / f3 - n / x, 1j)
     n = np.arange(L)[None, :]
     live = (n >= 1) & (n <= nstop[:, None])
     with np.errstate(divide='ignore', invalid='ignore'):

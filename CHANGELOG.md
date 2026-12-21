@@ -171,6 +171,13 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
 
 ### Fixed
 
+* The Mie coefficients of `lib/lorenzmie.py` are right where the size
+  parameter is a multiple of pi (a radius of 1.0 um at a wavelength of
+  0.532 um in a medium of index 1.33 is 5 pi).  Before, the recurrence
+  divided by `sin x` there: the coefficients were wrong by 0.4 at 5 pi and by
+  1e-8 within 1e-9 of it, as pylorenzmie's were before 3.16.2.  Everywhere
+  else they agree with the old ones to 3e-10 and with scipy's spherical
+  Bessel functions to 2e-12 or better.
 * `DetectorNet` pads a frame whose sides are not multiples of 32 (by
   repeating its right and bottom edges) and trims its outputs.  Before, its
   decoder was misaligned for such a frame, whether from the camera or
