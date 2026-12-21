@@ -133,6 +133,10 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
 
 ### Changed
 
+* The `fit` and `train` extras require `pylorenzmie>=3.18.0`, up from 3.9.
+  Before 3.16.2 its Mie coefficients were wrong where the size parameter is a
+  multiple of pi, which made a fit of such a particle stay where it started.
+
 * The repository is laid out as `lib/` (networks, profiles, the Lorenz-Mie
   model, the fitter, the choice among fits, instruments), `models/<kind>/<name>`
   (the trained models) and `customization/` (`training/` and `evaluation/`:
