@@ -85,11 +85,21 @@ class TestScenesOfAnInstrument(unittest.TestCase):
         self.assertFalse(np.array_equal(same.truth.z_p, other.truth.z_p))
 
 
+#: The scene of the fits.  A radius that is a multiple of 0.2 um makes the
+#: size parameter of this instrument a multiple of pi, where the Mie
+#: coefficients of pylorenzmie before 3.16.2 were wrong and the fit could not
+#: move, so the radius is not one.  The noise is low because the error of the
+#: fitted radius is proportional to it (0.002 um at 0.01, 0.009 um at 0.05)
+#: and ``fitting.locks_on`` asks for 0.005 um.
+FIT_RADIUS = 1.05
+FIT_NOISE = 0.01
+
+
 class TestFitsOfAnInstrument(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.scene = make(OTHER)[0]
+        cls.scene = make(OTHER, radii=(FIT_RADIUS,), noise=FIT_NOISE)[0]
         cls.truth = cls.scene.truth.iloc[0]
         job = scene_run.make_job(0, cls.scene, cls.truth)
         assert job is not None
