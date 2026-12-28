@@ -110,6 +110,18 @@ def sample_particles(rng: np.random.Generator,
                      dist: Distribution) -> pd.DataFrame:
     '''The particles of a frame: ``x_p``, ``y_p``, ``z_p``, ``a_p``, ``n_p``
 
+    Parameters
+    ----------
+    rng : numpy.random.Generator
+        Source of the random numbers.
+    dist : Distribution
+        What the frames contain.
+
+    Returns
+    -------
+    particles : pandas.DataFrame
+        Positions in pixels and ``a_p`` in micrometers.
+
     Raises
     ------
     RuntimeError
@@ -187,7 +199,23 @@ class Renderer:
 
     def __call__(self, particles: pd.DataFrame, noise: float,
                  rng: np.random.Generator) -> np.ndarray:
-        '''The normalized hologram of the particles, with noise'''
+        '''The normalized hologram of the particles, with noise
+
+        Parameters
+        ----------
+        particles : pandas.DataFrame
+            ``x_p``, ``y_p``, ``z_p`` [pixels], ``a_p`` [um] and ``n_p``; none
+            is a frame of noise.
+        noise : float
+            Standard deviation of the noise.
+        rng : numpy.random.Generator
+            Source of the noise.
+
+        Returns
+        -------
+        image : numpy.ndarray
+            ``float32`` array of the shape of the frames.
+        '''
         keys = ['x_p', 'y_p', 'z_p', 'a_p', 'n_p']
         if len(particles):
             spheres: list[Particle] = [
@@ -205,6 +233,21 @@ class Renderer:
 def make_frame(rng: np.random.Generator, dist: Distribution,
                renderer: Renderer, measure: Extent | None = None) -> Frame:
     '''A frame of random particles
+
+    Parameters
+    ----------
+    rng : numpy.random.Generator
+        Source of the random numbers.
+    dist : Distribution
+        What the frames contain.
+    renderer : Renderer
+        Computes the holograms; its shape is that of ``dist``.
+    measure : Extent | None
+        Computes the extents of the particles.  Default: None, ``Extent()``
+
+    Returns
+    -------
+    frame : Frame
 
     Raises
     ------

@@ -99,6 +99,11 @@ def locks_on(a_fit: float, a_p: float,
     relative : float or None
         If given, the largest error as a fraction of ``a_p`` in place of
         ``tolerance``.  Default: None
+
+    Returns
+    -------
+    locked : bool
+        False if ``a_fit`` is ``nan``.
     '''
     if relative is not None:
         tolerance = relative * a_p
@@ -127,6 +132,11 @@ def spread_start(start: Mapping[str, float], factor: float,
     contrast : float
         Scale of the contrast of the index, ``n_p - n_m``, in addition to
         the move along the degeneracy.  Default: 1
+
+    Returns
+    -------
+    start : dict
+        A copy of ``start`` with ``z_p``, ``a_p`` and ``n_p`` changed.
     '''
     out = dict(start)
     out['z_p'] = start['z_p'] * z_factor
@@ -140,6 +150,20 @@ def refine(job: Job) -> tuple[float, float, float]:
 
     The fit starts at the center of the crop, with the estimated ``z_p``,
     ``a_p`` and ``n_p``.  It returns ``nan`` for a fit that fails.
+
+    Parameters
+    ----------
+    job : Job
+        The crop, and the estimate ``(z_p, a_p, n_p)``.
+
+    Returns
+    -------
+    a_p : float
+        Fitted radius [um].
+    n_p : float
+        Fitted refractive index.
+    redchi : float
+        Reduced chi-squared of the fit.
     '''
     z_p, a_p, n_p = job.estimate
     start = dict(x_p=job.crop.center, y_p=job.crop.center,

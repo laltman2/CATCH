@@ -111,6 +111,18 @@ def fit_start(task: tuple[SceneJob, tuple[float, float, float]]
     side by side: the fits of large spheres take seconds, and the fits of
     one such particle would otherwise be the last to finish.  The position
     is in the image.
+
+    Parameters
+    ----------
+    task : tuple
+        The ``SceneJob``, and the factors of the radius, of ``z_p`` and of the
+        contrast of the index.
+
+    Returns
+    -------
+    result : dict
+        The result of ``CATCH.lib.fitter.fit_particle``, with ``x_p`` and
+        ``y_p`` in the image [pixels].
     '''
     job, (factor, z_factor, contrast) = task
     result = fit_particle(job.data, job.noise,
@@ -132,6 +144,17 @@ def fit_scanned(job: SceneJob) -> dict[str, float]:
     (``CATCH.customization.evaluation.scan``); each is the start of a fit.
     The fit with the least reduced chi-squared is the result, and the time
     of the scan is ``scan_seconds``.
+
+    Parameters
+    ----------
+    job : SceneJob
+        The job; its ``scan`` is not None.
+
+    Returns
+    -------
+    result : dict
+        The result of ``combine``, with ``scan_seconds``, the number of minima
+        ``scan_starts`` and the least chi-squared of the grid ``scan_chi``.
     '''
     assert job.scan is not None
     begin = time.perf_counter()
@@ -160,6 +183,17 @@ def combine(results: Sequence[dict[str, float]]) -> dict[str, float]:
     ``redchi0``.  With several, the radius, the axial position and the
     chi-squared of each are returned as ``a_fit_i``, ``z_fit_i`` and
     ``redchi_i``.
+
+    Parameters
+    ----------
+    results : sequence of dict
+        Results of ``CATCH.lib.fitter.fit_particle``, that of the fit from the
+        estimate first.
+
+    Returns
+    -------
+    result : dict
+        The best fit, or the first if every fit failed.
     '''
     chi = np.array([r['redchi'] for r in results], dtype=float)
     best = results[int(np.nanargmin(chi))] if np.isfinite(chi).any() \
@@ -176,7 +210,18 @@ def combine(results: Sequence[dict[str, float]]) -> dict[str, float]:
 
 
 def fit_job(job: SceneJob) -> dict[str, float]:
-    '''Makes the fits of a job: the one with the least chi-squared'''
+    '''Makes the fits of a job: the one with the least chi-squared
+
+    Parameters
+    ----------
+    job : SceneJob
+        The job; there is a fit for each start of its ``spread``.
+
+    Returns
+    -------
+    result : dict
+        The result of ``combine``.
+    '''
     return combine([fit_start((job, factor)) for factor in job.spread])
 
 
@@ -192,6 +237,36 @@ def make_job(row: int, scene: Scene, detection: pd.Series,
     The crop is as large as twice the extent of the feature of the
     estimated particle.  With ``mask_saturated``, the pixels that a camera
     saturated (``scene.saturation``) are left out of the fit.
+
+    Parameters
+    ----------
+    row : int
+        The row of the particle in the table of the results.
+    scene : Scene
+        The scene.
+    detection : pandas.Series
+        The ``x_p``, ``y_p``, ``z_p``, ``a_p`` and ``n_p`` that were found.
+    minimum : int
+        Smallest side of the crop [pixels].  Default: 101
+    spread : tuple of tuple
+        Factors of the radius, of ``z_p`` and of the contrast of the index,
+        for each start.  Default: the estimate alone
+    loss : str
+        Loss of the fits.  Default: ``SCENE_LOSS`` (``'both'``)
+    stages : tuple of float
+        Radii of fits before the last, as fractions of half the side of the
+        crop.  Default: none
+    scan : Scan | None
+        Starts from the scan of a grid, in place of ``spread``.
+        Default: None
+    mask_saturated : bool
+        Leave out the saturated pixels.  Default: False
+
+    Returns
+    -------
+    job : SceneJob | None
+        None if a value of the detection is not finite, or its ``z_p``, ``a_p``
+        or ``n_p`` is not positive.
     '''
     values = np.array([detection[key] for key in COLUMNS], dtype=float)
     if not (np.isfinite(values).all() and (values[2:] > 0).all()):
@@ -262,18 +337,58 @@ def evaluate_scenes(pipeline: Pipeline,
     until they are made, so the memory that this takes grows with the number
     of scenes; ``chunk`` bounds it.  The results are the same.
 
-    ``starts`` is the number of fits of each particle, from the estimate and
-    from other radii along the degeneracy of the radius and the index
-    (``CATCH.customization.evaluation.fitting.SPREAD``, at most 9); the best by
-    reduced chi-squared is the fit, and the others are in the table.
-    ``starts`` can also be a sequence of pairs of factors of the radius and
-    of ``z_p``, the first being the estimate (``fitting.GRID``), or of
-    triples that add a factor of the contrast of the index
-    (``fitting.GRID_N``).  ``loss`` is the loss of the fits
-    (``fitting.LOSSES``).  ``stages`` are radii (as
-    fractions of half the side of the crop) of fits that come before the fit
-    of everything, from the inner fringes outward.  ``mask_saturated`` leaves
-    out of the fits the pixels that a camera saturated (``scenes.record``).
+    Parameters
+    ----------
+    pipeline : callable
+        Takes a ``Scene`` and returns a DataFrame with a row for each
+        particle that it found and the columns ``x_p``, ``y_p``, ``z_p``,
+        ``a_p`` and ``n_p`` (see ``CATCH.customization.evaluation.pipelines``).
+    scenes : sequence of Scene
+        The scenes, from ``make_scenes``.
+    gate : float
+        A detection is of a particle if it is within this distance
+        [pixels].  Default: 15, which is how far a fit can move the center
+    nprocs : int
+        Number of processes for the fits.  Default: 1, which fits in this
+        process
+    chunk : int | None
+        Number of scenes to fit at a time.  Default: None, all of them
+    starts : int | sequence of sequences of float
+        Number of fits of each particle, from the estimate and from other
+        radii along the degeneracy of the radius and the index
+        (``CATCH.customization.evaluation.fitting.SPREAD``, at most 9); the
+        best by reduced chi-squared is the fit, and the others are in the
+        table.  It can also be a sequence of pairs of factors of the radius
+        and of ``z_p``, the first being the estimate (``fitting.GRID``), or
+        of triples that add a factor of the contrast of the index
+        (``fitting.GRID_N``).  Default: 1
+    loss : str
+        Loss of the fits (``fitting.LOSSES``).  Default: ``SCENE_LOSS``
+        (``'both'``)
+    stages : sequence of float
+        Radii (as fractions of half the side of the crop) of fits that come
+        before the fit of everything, from the inner fringes outward.
+        Default: none
+    scan : Scan | None
+        Starts from the scan of a grid, in place of ``starts``.
+        Default: None
+    only : callable | None
+        Takes the row of a particle that was found and says whether to fit
+        it.  Default: None, all are fitted
+    mask_saturated : bool
+        Leave out of the fits the pixels that a camera saturated
+        (``scenes.record``).  Default: False
+
+    Returns
+    -------
+    results : SceneResults
+        A row for each true particle and for each scene.
+
+    Raises
+    ------
+    ValueError
+        If ``loss`` or ``starts`` is not valid, or the pipeline does not
+        return the columns.
     '''
     if loss not in LOSSES:
         raise ValueError(f'loss must be one of {LOSSES}, not {loss!r}')
@@ -464,6 +579,17 @@ def _evaluate(pipeline: Pipeline,
 
 def score(particles: pd.DataFrame) -> pd.DataFrame:
     '''Adds the relative errors of the estimates and whether the fit locked on
+
+    Parameters
+    ----------
+    particles : pandas.DataFrame
+        A row for each true particle, with what was found and fitted.
+
+    Returns
+    -------
+    particles : pandas.DataFrame
+        A copy with the columns that ``SceneResults`` describes; those that
+        were missing are ``nan``.
     '''
     df = particles.copy()
     for key in ('center_err', 'z_est', 'a_est', 'n_est', 'a_fit', 'n_fit',
@@ -547,7 +673,19 @@ def _mean(values: pd.Series) -> float:
 
 
 def select(particles: pd.DataFrame, inside_only: bool) -> pd.DataFrame:
-    '''The particles, or only those whose centers are in the image'''
+    '''The particles, or only those whose centers are in the image
+
+    Parameters
+    ----------
+    particles : pandas.DataFrame
+        The ``particles`` of ``SceneResults``.
+    inside_only : bool
+        Leave out the particles whose centers are outside the image.
+
+    Returns
+    -------
+    particles : pandas.DataFrame
+    '''
     if not inside_only:
         return particles
     return pd.DataFrame(particles[particles['inside']])
@@ -601,7 +739,17 @@ def report(results: SceneResults) -> str:
     '''The summary and the tables by number of particles, saturated
     fraction, distance from the edge and distance to the nearest neighbor,
     as text (a table whose column the results lack, as in an older file,
-    is left out)'''
+    is left out)
+
+    Parameters
+    ----------
+    results : SceneResults
+        The result of ``evaluate_scenes``.
+
+    Returns
+    -------
+    text : str
+    '''
     parts = [summarize_scenes(results).to_string()]
     parts.extend(f'\nby {by}:\n' + binned(results.particles, by).to_string()
                  for by in BINS if by in results.particles)

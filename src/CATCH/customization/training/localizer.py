@@ -60,6 +60,20 @@ def targets(centers: list[np.ndarray], shape: tuple[int, int],
 
     The heatmap is a Gaussian around each center, exactly 1 in the cell
     of the center; the offset is the position of the center in that cell.
+
+    Parameters
+    ----------
+    centers : list[numpy.ndarray]
+        For each image, the centers ``(x, y)`` [pixels], of shape ``(N, 2)``.
+    shape : tuple of int
+        ``(rows, columns)`` of the images [pixels].
+    device : torch.device
+        Where the targets are made.
+
+    Returns
+    -------
+    heat, offset, mask : torch.Tensor
+        The mask is 1 in the cells that hold a center.
     '''
     h, w = grid_shape(shape)
     heat = torch.zeros(len(centers), h, w, device=device)
@@ -83,7 +97,20 @@ def targets(centers: list[np.ndarray], shape: tuple[int, int],
 
 
 def focal(logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-    '''The focal loss of CenterNet, per center'''
+    '''The focal loss of CenterNet, per center
+
+    Parameters
+    ----------
+    logits : torch.Tensor
+        Output of the network.
+    target : torch.Tensor
+        Heatmap of the same shape, exactly 1 at the centers.
+
+    Returns
+    -------
+    loss : torch.Tensor
+        The sum over the cells, divided by the number of centers.
+    '''
     p = torch.sigmoid(logits).clamp(1e-5, 1 - 1e-5)
     hit = target >= 1
     loss = torch.where(hit, -(1 - p) ** 2 * torch.log(p),
@@ -92,7 +119,20 @@ def focal(logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
 
 
 def validation(ranges: Ranges, count: int) -> dict[float, tuple]:
-    '''Fixed frames at both ends of the range of scales'''
+    '''Fixed frames at both ends of the range of scales
+
+    Parameters
+    ----------
+    ranges : Ranges
+        What the frames contain.
+    count : int
+        Number of frames at each end.
+
+    Returns
+    -------
+    frames : dict
+        For each scale, the list of the images and that of their particles.
+    '''
     out = {}
     for seed, scale in zip(VALIDATION_SEEDS, ranges.scales, strict=True):
         frames = Frames(seed, ranges)
@@ -104,7 +144,28 @@ def validation(ranges: Ranges, count: int) -> dict[float, tuple]:
 def score(net: DetectorNet, images: list[np.ndarray], truths: list,
           device: torch.device, threshold: float
           ) -> dict[str, float | None]:
-    '''Recall, false detections and the errors of the centers'''
+    '''Recall, false detections and the errors of the centers
+
+    Parameters
+    ----------
+    net : DetectorNet
+        The network.
+    images : list[numpy.ndarray]
+        Normalized holograms of one shape.
+    truths : list[pandas.DataFrame]
+        The particles of each image, with ``x_p`` and ``y_p`` [pixels].
+    device : torch.device
+        Where the network runs.
+    threshold : float
+        Least score of a detection.
+
+    Returns
+    -------
+    record : dict
+        ``recall``, the number of ``false`` detections, the median error of the
+        centers ``center_median`` [pixels] (None if nothing was found) and the
+        number of errors above 2 pixels, ``center_over2``.
+    '''
     errors, found, total, false = [], 0, 0, 0
     for k in range(0, len(images), 4):
         batch = torch.from_numpy(np.stack(images[k:k + 4])).to(device)
@@ -151,7 +212,39 @@ def train(out: str | Path, steps: int, init: str | None = None,
           ranges: Ranges | None = None, seed: int = 7900, nval: int = 40,
           offset_weight: float = 1., threshold: float = .35,
           device: str | None = None) -> None:
-    '''Train (or fine-tune) the detector; see the module's documentation'''
+    '''Train (or fine-tune) the detector; see the module's documentation
+
+    Parameters
+    ----------
+    out : str | pathlib.Path
+        Directory of the model and the logs.  A run that was interrupted there
+        is resumed.
+    steps : int
+        Number of steps, counted from the start of the run.
+    init : str | None
+        Weights to fine-tune: the name of a model, or a directory.
+        Default: None, random weights
+    lr : float | None
+        Largest learning rate.  Default: None, which is 1e-3, or 3e-4 with
+        ``init``
+    batch : int
+        Frames in a step.  Default: 4
+    every : int
+        Steps between evaluations.  Default: 1000
+    ranges : Ranges | None
+        What the frames contain.  Default: None, ``Ranges()``
+    seed : int
+        Seed of the frames.  Default: 7900
+    nval : int
+        Validation frames at each end of the range of scales.  Default: 40
+    offset_weight : float
+        Weight of the loss of the offsets.  Default: 1
+    threshold : float
+        Least score of a detection, for the evaluations and the configuration
+        of the model.  Default: 0.35
+    device : str | None
+        Where to train.  Default: None, the fastest available
+    '''
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     ranges = ranges or Ranges()

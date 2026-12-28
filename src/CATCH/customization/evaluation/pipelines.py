@@ -41,6 +41,11 @@ def pad_around(image: np.ndarray, x: float, y: float, side: int,
         The length of a side [pixels].
     value : float
         What fills the part outside the image.  Default: 1
+
+    Returns
+    -------
+    crop : numpy.ndarray
+        The crop, of shape ``(side, side)``.
     '''
     rows, columns = image.shape[:2]
     x0, y0 = int(round(x - side / 2)), int(round(y - side / 2))
@@ -85,6 +90,12 @@ def truth_pipeline() -> Pipeline:
     Fitting from the true particles measures the best that any pipeline
     can do in a scene: the neighbors and the edges can still keep a fit from
     locking on.
+
+    Returns
+    -------
+    pipeline : callable
+        Takes a ``Scene`` and returns the particles whose centers are in the
+        image.
     '''
     def pipeline(scene: Scene) -> pd.DataFrame:
         return scene.truth.loc[scene.truth.inside, list(COLUMNS)].copy()
@@ -111,6 +122,11 @@ def estimator_on_truth(estimator: Callable[..., pd.DataFrame],
         Also give the estimator the keyword ``saturation``, the brightest
         pixel that the camera of the scene records (``scenes.record``), so
         that it leaves the saturated pixels out.  Default: False
+
+    Returns
+    -------
+    pipeline : callable
+        Takes a ``Scene`` and returns the true centers with the estimates.
     '''
     def pipeline(scene: Scene) -> pd.DataFrame:
         truth = scene.truth[scene.truth.inside]
@@ -155,6 +171,12 @@ def crops_on_truth(estimator: Callable[[list[np.ndarray]], Any],
         Give the estimator crops that are centered on the particle and
         padded with background where they leave the image (``pad_around``),
         in place of crops that are shifted inside it.  Default: False
+
+    Returns
+    -------
+    pipeline : callable
+        Takes a ``Scene`` and returns the true centers with the estimates.  It
+        raises a ``ValueError`` for a scene of another instrument.
     '''
     def pipeline(scene: Scene) -> pd.DataFrame:
         if dict(scene.instrument) != INSTRUMENT:
@@ -194,6 +216,11 @@ def catch_pipeline(app: Callable[[np.ndarray], pd.DataFrame]) -> Pipeline:
         Takes an image and returns a DataFrame of features with the columns
         ``x_p``, ``y_p``, ``z_p``, ``a_p`` and ``n_p``, such as
         ``CATCH.CATCHapp``.
+
+    Returns
+    -------
+    pipeline : callable
+        Takes a ``Scene`` and returns what the app finds in it.
     '''
     def pipeline(scene: Scene) -> pd.DataFrame:
         found = app(to_uint8(scene.image))
@@ -220,6 +247,16 @@ def recorded_pipeline(path: str | Path) -> Pipeline:
         CSV file with a row for each particle that was found, and the
         columns ``scene`` (the ``index`` of the scene) and ``x_p``, ``y_p``,
         ``z_p``, ``a_p`` and ``n_p``.
+
+    Returns
+    -------
+    pipeline : callable
+        Takes a ``Scene`` and returns the rows of the file with its ``index``.
+
+    Raises
+    ------
+    ValueError
+        If the file lacks one of the columns.
     '''
     recorded = pd.read_csv(path)
     missing = [c for c in ('scene', *COLUMNS) if c not in recorded.columns]

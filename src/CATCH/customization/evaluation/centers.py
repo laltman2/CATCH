@@ -111,6 +111,12 @@ def recall(table: pd.DataFrame, gate: float = 15.,
     raw : bool
         Use the middle of the box, not the center that the localizer
         returns.  Default: False
+
+    Returns
+    -------
+    recall : pandas.Series
+        The fraction found, for each interval of the distance to the edge
+        [pixels] that has a particle.
     '''
     prefix = 'raw_' if raw else ''
     hit = table[prefix + 'found'].fillna(False).astype(bool) \

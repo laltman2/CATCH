@@ -46,7 +46,21 @@ class Scan:
 
 
 def axis(span: float, spacing: float) -> np.ndarray:
-    '''Factors from ``1 - span`` to ``1 + span``, with 1 among them'''
+    '''Factors from ``1 - span`` to ``1 + span``, with 1 among them
+
+    Parameters
+    ----------
+    span : float
+        Largest distance of a factor from 1.
+    spacing : float
+        Distance between factors.
+
+    Returns
+    -------
+    factors : numpy.ndarray
+        An odd number of factors, at least 3; the ends are the multiples of
+        ``spacing`` nearest to ``span``.
+    '''
     half = max(1, round(span / spacing))
     return 1. + spacing * np.arange(-half, half + 1)
 
@@ -56,6 +70,16 @@ def local_minima(chi: np.ndarray) -> np.ndarray:
 
     Neighbors are the 26 points that touch a point (fewer at the edge of the
     grid); points where the chi-squared is not finite are not minima.
+
+    Parameters
+    ----------
+    chi : numpy.ndarray
+        Chi-squared on a grid of three dimensions.
+
+    Returns
+    -------
+    low : numpy.ndarray
+        Boolean array of the shape of ``chi``.
     '''
     padded = np.pad(chi, 1, constant_values=np.inf)
     low = np.isfinite(chi)

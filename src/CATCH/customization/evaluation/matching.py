@@ -45,6 +45,12 @@ def match(truth_xy: ArrayLike, detection_xy: ArrayLike,
     gate : float
         Largest distance [pixels] for a match.  Default: 15, which is how far
         the fit is allowed to move the center.
+
+    Returns
+    -------
+    match : Match
+        The indexes of the pairs and their distances, and the indexes of the
+        particles and the detections that have no partner.
     '''
     truth_xy = np.asarray(truth_xy, dtype=float).reshape(-1, 2)
     detection_xy = np.asarray(detection_xy, dtype=float).reshape(-1, 2)

@@ -80,7 +80,18 @@ def record(scene: Scene, level: float = CAMERA_LEVEL) -> Scene:
 
 
 def to_uint8(image: np.ndarray) -> np.ndarray:
-    '''The image as a camera records it: 8 bits, with a mean of 100'''
+    '''The image as a camera records it: 8 bits, with a mean of 100
+
+    Parameters
+    ----------
+    image : numpy.ndarray
+        Normalized hologram (background 1).
+
+    Returns
+    -------
+    image : numpy.ndarray
+        ``uint8`` array; what is above 2.55 is clipped.
+    '''
     return np.clip(100. * image, 0, 255).astype(np.uint8)
 
 
@@ -92,6 +103,13 @@ def write_images(scenes: list[Scene], directory: str | Path) -> list[Path]:
     (see ``CATCH.customization.evaluation.detect_images``), and the detections
     can be scored with
     ``CATCH.customization.evaluation.pipelines.recorded_pipeline``.
+
+    Parameters
+    ----------
+    scenes : list[Scene]
+        The scenes.
+    directory : str | pathlib.Path
+        Where the files are written; it is made if it does not exist.
 
     Returns
     -------
@@ -118,6 +136,14 @@ def describe(particles: pd.DataFrame,
         The columns ``x_p``, ``y_p``, ``z_p``, ``a_p`` and ``n_p``.
     shape : tuple of int
         ``(rows, columns)`` of the image.
+
+    Returns
+    -------
+    particles : pandas.DataFrame
+        A copy with ``nparticles`` (in the scene), ``edge`` (distance of the
+        center from the nearest edge, negative outside) and ``neighbor``
+        (distance to the nearest other center, infinite if there is none), both
+        in pixels, and ``inside`` (the center is in the image).
     '''
     rows, columns = shape
     out = particles.reset_index(drop=True).copy()
@@ -224,6 +250,10 @@ def make_scenes(nscenes: int = 20,
         of the particles come from ``seed`` and do not depend on it, so a
         scene is the same particles as another instrument sees them.
         Default: None, the reference instrument.
+
+    Returns
+    -------
+    scenes : list[Scene]
 
     Raises
     ------

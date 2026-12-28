@@ -118,13 +118,29 @@ def seal(out: Path) -> None:
 
 
 def checkpoint(state: Path, **contents: Any) -> None:
-    '''Save the state of a run so that no interruption leaves half a file'''
+    '''Save the state of a run so that no interruption leaves half a file
+
+    Parameters
+    ----------
+    state : pathlib.Path
+        The file.
+    **contents
+        What is saved, by name.
+    '''
     torch.save(contents, str(state) + '.tmp')
     os.replace(str(state) + '.tmp', state)
 
 
 def log_evaluation(out: Path, record: dict[str, Any]) -> None:
-    '''Log an evaluation and append it to ``eval.jsonl``'''
+    '''Log an evaluation and append it to ``eval.jsonl``
+
+    Parameters
+    ----------
+    out : pathlib.Path
+        The directory of the model.
+    record : dict
+        The evaluation, which must be valid in JSON.
+    '''
     logger.info('EVAL %s', json.dumps(record))
     with open(out / 'eval.jsonl', 'a') as f:
         f.write(json.dumps(record) + '\n')

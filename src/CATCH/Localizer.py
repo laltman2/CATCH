@@ -35,7 +35,12 @@ WINDOW, LIMIT = 256, 12
 
 
 def default_device() -> torch.device:
-    '''The fastest device: CUDA, Apple's GPU, or the CPU'''
+    '''The fastest device: CUDA, Apple's GPU, or the CPU
+
+    Returns
+    -------
+    device : torch.device
+    '''
     if torch.cuda.is_available():
         return torch.device('cuda')
     if torch.backends.mps.is_available():

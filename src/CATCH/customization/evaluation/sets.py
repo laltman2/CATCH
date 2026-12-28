@@ -79,7 +79,13 @@ class SceneSet:
                            instrument=instrument)
 
     def path(self) -> Path:
-        '''File that holds the truth of the set'''
+        '''File that holds the truth of the set
+
+        Returns
+        -------
+        path : pathlib.Path
+            A CSV file of ``DIRECTORY``.
+        '''
         return DIRECTORY / f'{self.name}_truth.csv'
 
 
@@ -90,13 +96,35 @@ SETS = {
 
 
 def truth_table(scenes: list[Scene]) -> pd.DataFrame:
-    '''The truth about the particles in the scenes, with the ``scene``'''
+    '''The truth about the particles in the scenes, with the ``scene``
+
+    Parameters
+    ----------
+    scenes : list[Scene]
+        The scenes.
+
+    Returns
+    -------
+    table : pandas.DataFrame
+        A row for each particle; ``scene`` is the index of its scene.
+    '''
     tables = [scene.truth.assign(scene=scene.index) for scene in scenes]
     return pd.concat(tables, ignore_index=True)
 
 
 def write_truth(name: str) -> Path:
-    '''Makes the scenes of a set and stores the truth about them'''
+    '''Makes the scenes of a set and stores the truth about them
+
+    Parameters
+    ----------
+    name : str
+        ``'dev'`` or ``'test'``.
+
+    Returns
+    -------
+    path : pathlib.Path
+        The file that was written.
+    '''
     scene_set = SETS[name]
     DIRECTORY.mkdir(exist_ok=True)
     path = scene_set.path()
@@ -140,7 +168,23 @@ def verify(name: str, nscenes: int = 3) -> None:
 
 
 def get(name: str) -> SceneSet:
-    '''The set with a name, or ``ValueError``'''
+    '''The set with a name, or ``ValueError``
+
+    Parameters
+    ----------
+    name : str
+        ``'dev'`` or ``'test'``.
+
+    Returns
+    -------
+    scene_set : SceneSet
+        A copy.
+
+    Raises
+    ------
+    ValueError
+        If there is no set with the name.
+    '''
     if name not in SETS:
         raise ValueError(f'unknown set {name!r}; the sets are {list(SETS)}')
     return replace(SETS[name])

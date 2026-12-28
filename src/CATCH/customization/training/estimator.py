@@ -89,6 +89,31 @@ def measure(frames: Frames, count: int, profiler: Profiler,
     ``res`` (profile minus model, where measured), and for each particle
     ``z`` [reference pixels], ``a``, ``n``, ``scale``, ``edge`` (distance to
     the nearest edge) and ``neighbor`` (to the nearest other particle).
+
+    Parameters
+    ----------
+    frames : Frames
+        Source of the frames.
+    count : int
+        Number of frames; one without particles adds nothing.
+    profiler : Profiler
+        Measures the profiles.
+    model : RadialModel
+        Computes the profiles of the true particles.
+    jitter : float
+        Standard deviation of the errors of the centers [pixels].
+        Default: 0.1
+    scale : float | None
+        Pixel of the camera in reference pixels.  Default: None, drawn for each
+        frame.
+    rng : numpy.random.Generator | None
+        Source of the errors of the centers.  Default: None, that of
+        ``frames``.
+
+    Returns
+    -------
+    profiles : dict
+        Arrays by name, with a row for each particle: the ones above.
     '''
     rng = rng or frames.rng
     keys = ('b', 'm', 'c', 'res', 'z', 'a', 'n', 'scale', 'edge',
@@ -182,7 +207,21 @@ class Batches:
             if isinstance(level, (tuple, list)) else float(level))
 
     def __call__(self, n: int) -> tuple[torch.Tensor, torch.Tensor]:
-        '''Inputs (n, 4, NRADII) and targets (n, 3)'''
+        '''Inputs (n, 4, NRADII) and targets (n, 3)
+
+        Parameters
+        ----------
+        n : int
+            Number of examples.
+
+        Returns
+        -------
+        x : torch.Tensor
+            Inputs of the network.
+        t : torch.Tensor
+            Targets: the logarithms of ``z_p``, ``a_p`` and ``n_p - n_m``,
+            centered (``CENTER``), times 100.
+        '''
         rng = self.rng
         a = log_uniform(rng, A_P, n)
         c = log_uniform(rng, CONTRAST, n)
@@ -211,7 +250,24 @@ class Batches:
 
 def loss_of(p: torch.Tensor, logit: torch.Tensor,
             t: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    '''Winner-takes-all regression, and cross-entropy of the winner'''
+    '''Winner-takes-all regression, and cross-entropy of the winner
+
+    Parameters
+    ----------
+    p : torch.Tensor
+        Candidates of the network, of shape ``(B, K, 3)``.
+    logit : torch.Tensor
+        Their logits, of shape ``(B, K)``.
+    t : torch.Tensor
+        Targets, of shape ``(B, 3)``.
+
+    Returns
+    -------
+    regression : torch.Tensor
+        Mean error of the best candidates, plus 0.02 of that of all of them.
+    cross_entropy : torch.Tensor
+        Cross-entropy of the logits with the best candidate as the class.
+    '''
     w = torch.tensor(WEIGHT, device=p.device)
     e = ((p - t[:, None]).abs() * w).sum(-1)
     return (e.min(1).values.mean() + .02 * e.mean(),
@@ -219,7 +275,24 @@ def loss_of(p: torch.Tensor, logit: torch.Tensor,
 
 
 def evaluate(net: ProfileNet, val: dict, device: torch.device) -> dict:
-    '''Candidates near the truth, for particles away from edges and others'''
+    '''Candidates near the truth, for particles away from edges and others
+
+    Parameters
+    ----------
+    net : ProfileNet
+        The network, which is left in training mode.
+    val : dict
+        Validation profiles, from ``measure``.
+    device : torch.device
+        Where the network runs.
+
+    Returns
+    -------
+    record : dict
+        For each scale and band of heights, and for the profiles that a camera
+        would saturate, the number of particles ``n`` and the fractions with a
+        candidate within 3% and 1% of the truth (``within3``, ``within1``).
+    '''
     net.eval()
     b = torch.as_tensor(val['b'], device=device)
     m = torch.as_tensor(val['m'], device=device)
@@ -323,7 +396,45 @@ def train(out: str | Path, steps: int, init: str | None = None,
           shape: tuple[int, int] = (1024, 1280),
           device: str | None = None, saturated: float = 0.5,
           levels: tuple[float, float] | None = None) -> None:
-    '''Train (or fine-tune) the ProfileNet; see the module's documentation'''
+    '''Train (or fine-tune) the ProfileNet; see the module's documentation
+
+    Parameters
+    ----------
+    out : str | pathlib.Path
+        Directory of the model and the logs.  A run that was interrupted there
+        is resumed.
+    steps : int
+        Number of steps, counted from the start of the run.
+    init : str | None
+        Weights to fine-tune: the name of a model, or a directory.
+        Default: None, random weights
+    lr : float
+        Largest learning rate.  Default: 1e-3
+    batch : int
+        Profiles in a step.  Default: 512
+    every : int
+        Steps between evaluations.  Default: 3000
+    scales : tuple of float
+        Range of the pixel of the camera in reference pixels.
+        Default: (1, 2.5)
+    library_frames : int
+        Frames of the library.  Default: 1500
+    validation_frames : int
+        Frames of the validation at each end of ``scales``.  Default: 120
+    seed : int
+        Seed of the frames and the examples.  Default: 21
+    shape : tuple of int
+        ``(rows, columns)`` of the frames [pixels].  Default: (1024, 1280)
+    device : str | None
+        Where to train.  Default: None, the fastest available
+    saturated : float
+        Fraction of the examples that a camera that saturates records.
+        Default: 0.5
+    levels : tuple of float | None
+        Range of the brightest pixel that the camera records, in units of the
+        background, drawn for each example.  Default: None, which is
+        ``CAMERA_LEVEL`` for all
+    '''
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     dev = torch.device(device) if device else default_device()

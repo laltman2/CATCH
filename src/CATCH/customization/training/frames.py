@@ -111,11 +111,29 @@ class Frames:
         self.yy, self.xx = np.mgrid[0:rows, 0:cols].astype(np.float32)
 
     def scale(self) -> float:
-        '''A scale, log-uniform in the range'''
+        '''A scale, log-uniform in the range
+
+        Returns
+        -------
+        scale : float
+            Pixel of the camera in reference pixels.
+        '''
         return float(log_uniform(self.rng, self.ranges.scales))
 
     def particles(self, scale: float) -> pd.DataFrame:
-        '''Random particles; ``z_p`` in pixels of the frame'''
+        '''Random particles; ``z_p`` in pixels of the frame
+
+        Parameters
+        ----------
+        scale : float
+            Pixel of the camera in reference pixels.
+
+        Returns
+        -------
+        particles : pandas.DataFrame
+            ``x_p``, ``y_p``, ``z_p`` [pixels], ``a_p`` [um] and ``n_p``; some
+            of the centers are outside the frame.
+        '''
         from CATCH.customization.training.synth import sample_particles
         rng, r = self.rng, self.ranges
         p = sample_particles(rng, self.dist)
@@ -130,7 +148,19 @@ class Frames:
         return p
 
     def imperfect(self, image: np.ndarray) -> np.ndarray:
-        '''A normalization that is not quite right'''
+        '''A normalization that is not quite right
+
+        Parameters
+        ----------
+        image : numpy.ndarray
+            Normalized hologram, of the shape of the frames.
+
+        Returns
+        -------
+        image : numpy.ndarray
+            ``float32`` array with, at random, a black level, a smooth gain and
+            faint straight fringes.
+        '''
         rng = self.rng
         rows, cols = self.ranges.shape
         d = image - 1.
@@ -161,6 +191,21 @@ class Frames:
 
         The particles are those whose centers are inside the image, with
         ``z_p`` in pixels of the frame and the column ``scale``.
+
+        Parameters
+        ----------
+        scale : float | None
+            Pixel of the camera in reference pixels.  Default: None, drawn from
+            the range.
+
+        Returns
+        -------
+        image : numpy.ndarray
+            The hologram, ``float32``.
+        particles : pandas.DataFrame
+            The particles.
+        scale : float
+            The scale of the frame.
         '''
         scale = float(scale) if scale else self.scale()
         self.render.model.instrument.magnification = (

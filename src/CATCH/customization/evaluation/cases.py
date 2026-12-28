@@ -93,6 +93,11 @@ def make_cases(ncases: int = 180,
     offsets : tuple of float
         The offset of a case from the center is one of these [pixels].
         Default: ``OFFSETS``
+
+    Returns
+    -------
+    cases : list[Case]
+        The cases, by radius and then by index.
     '''
     indexes = INDEX if indexes is None else indexes
     rng = np.random.default_rng(seed)
@@ -109,7 +114,18 @@ def make_cases(ncases: int = 180,
 
 
 def extent(case: Case) -> float:
-    '''Radius [pixels] of the feature of the particle of a case'''
+    '''Radius [pixels] of the feature of the particle of a case
+
+    Parameters
+    ----------
+    case : Case
+        The particle.
+
+    Returns
+    -------
+    extent : float
+        Radius of the feature [pixels].
+    '''
     sphere = Sphere(a_p=case.a_p, n_p=case.n_p, z_p=case.z_p)
     return feature_extent(sphere, {'instrument': INSTRUMENT})
 
@@ -124,6 +140,16 @@ def simulate(case: Case, condition: Condition = 'training') -> Crop:
     condition : ``'fixed'`` or ``'training'``
         Size and noise of the crop; see ``Condition``.
         Default: ``'training'``
+
+    Returns
+    -------
+    crop : Crop
+        The hologram, its center and its noise.
+
+    Raises
+    ------
+    ValueError
+        If ``condition`` is not ``'fixed'`` or ``'training'``.
     '''
     rng = np.random.default_rng(case.seed)
     if condition == 'fixed':
