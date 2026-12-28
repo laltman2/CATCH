@@ -21,6 +21,7 @@ from pylorenzmie.theory import LorenzMie, Particle, Sphere
 from CATCH.customization.evaluation.cases import INSTRUMENT
 from CATCH.customization.evaluation.extent import Extent
 from CATCH.customization.evaluation.scenes import describe
+from CATCH.customization.evaluation.sets import SETS
 
 @dataclass(frozen=True)
 class Distribution:
@@ -269,4 +270,4 @@ def make_frame(rng: np.random.Generator, dist: Distribution,
 
 
 #: seeds of the evaluation sets, which training data never uses
-FORBIDDEN_SEEDS = (2026,)
+FORBIDDEN_SEEDS = tuple(s.seed for s in SETS.values())

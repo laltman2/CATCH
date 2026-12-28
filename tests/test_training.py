@@ -17,6 +17,7 @@ import torch
 from CATCH.Estimator import Estimator
 from CATCH.Localizer import Localizer
 from CATCH.lib.networks import NRADII
+from CATCH.customization.evaluation.sets import SETS
 from CATCH.customization.training import common
 from CATCH.customization.training import estimator as TE
 from CATCH.customization.training import localizer as TL
@@ -53,8 +54,9 @@ class TestFrames(unittest.TestCase):
         self.assertEqual(out.shape, SMALL.shape)
 
     def test_evaluation_seeds_are_refused(self) -> None:
-        with self.assertRaises(ValueError):
-            Frames(2026, SMALL)
+        for name, scene_set in SETS.items():
+            with self.subTest(set=name), self.assertRaises(ValueError):
+                Frames(scene_set.seed)
 
 
 class TestProgress(unittest.TestCase):
