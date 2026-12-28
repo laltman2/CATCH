@@ -47,7 +47,8 @@ class TestShippedModels(unittest.TestCase):
 
     def test_every_estimate_is_finite_and_in_range(self) -> None:
         for column in ('x_p', 'y_p', 'z_p', 'a_p', 'n_p', 'snr'):
-            self.assertTrue(np.isfinite(self.found[column]).all(), column)
+            values = self.found[column].to_numpy(dtype=float)
+            self.assertTrue(np.isfinite(values).all(), column)
         self.assertTrue((self.found['a_p'] > 0.).all())
         self.assertTrue(self.found['n_p'].between(1.3, 2.6).all())
 

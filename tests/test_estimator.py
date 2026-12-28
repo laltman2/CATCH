@@ -146,7 +146,7 @@ class TestEstimator(unittest.TestCase):
         radius = np.sqrt((z + 10 * wavelength) ** 2 - z ** 2)
         inside = radius >= RADII
         b = torch.ones(1, n)
-        b[0, inside] = 1.2                      # a deviation of 0.2
+        b[0, torch.from_numpy(inside)] = 1.2    # a deviation of 0.2
         m = torch.ones(1, n)
         c = torch.full((1, n), 100.)            # pixels on every ring
         sigma, scale = 0.05, 2.
