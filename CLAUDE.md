@@ -22,7 +22,8 @@ for other instruments is open). Trained on synthetic data.
 settings; extras are `fit` (pylorenzmie), `train` (pylorenzmie), `dev` and
 `docs`. Tests are in `tests/` (run `python -m pytest --cov`), CI is
 `.github/workflows/test.yml` (ruff, actionlint, pyright, Sphinx, tests on
-Python 3.11-3.14 on Linux and macOS, and a job with the lowest versions of the
+Python 3.11-3.14 on Linux and macOS, a job that installs the wheel and uses it
+from outside the checkout, and a job with the lowest versions of the
 dependencies, whose pins `tests/test_packaging.py` compares with the lower
 bounds in `pyproject.toml`), and the documentation is in `docs/`. CATCH 2
 (YOLOv5 Localizer, crop Estimator) was removed in 3.0; its baseline numbers are
@@ -141,20 +142,19 @@ and modified code; do not reformat untouched code as a side effect.
 - `snake_case` for attributes (CATCH has no Qt classes, so the QVideo
   camelCase rule does not apply). Type-annotate public signatures.
 - Linting is `ruff check .` with the rules of the group: the `[tool.ruff]`
-  block
-  is written by `~/python/tools/sync_ruff.py`, so change it there and never in
-  `pyproject.toml` alone.  Fix findings rather than silencing them; a
-class-level
-  list or dict is a tuple or a `ClassVar`. Scratch directories named
-  `devel/` are git-ignored and never committed.
-- Tests use `unittest` run by `pytest`, with `tests/` as `testpaths`.
-  Always mock hardware and heavy models (trained weights: use
-  `tests/random_models.py`; the one exception is
-  `tests/test_shipped_models.py`, which loads the shipped weights and
-  analyzes the example hologram, to catch a bad weights file), mark
-  `if __name__ == '__main__':` guards `# pragma: no cover`, and keep test
-  data under `tests/data/`. The group's coverage floor is 95%, set just
-  below the measured value so that regressions are visible.
+  block is written by `~/python/tools/sync_ruff.py`, so change it there and
+  never in `pyproject.toml` alone.  Fix findings rather than silencing them; a
+  class-level list or dict is a tuple or a `ClassVar`. Scratch directories
+  named `devel/` are git-ignored and never committed.
+- Tests use `unittest` run by `pytest`, with `tests/` as `testpaths`. Always
+  mock hardware and heavy models (trained weights: use
+  `tests/random_models.py`; the exceptions are `tests/test_shipped_models.py`,
+  which loads the shipped weights and analyzes the example hologram, to catch a
+  bad weights file, and `tests/test_docs.py`, which runs the Python examples of
+  the README and of `docs/` as they are printed), mark `if __name__ ==
+  '__main__':` guards `# pragma: no cover`, and keep test data under
+  `tests/data/`. The group's coverage floor is 95%, set just below the measured
+  value so that regressions are visible.
 - Media files (PNG, JPG, GIF, AVI, MP4) belong only under `docs/`.
 - Version lives in one place, `version` in `pyproject.toml`.
   `CATCH.__version__` reads it through `importlib.metadata` (`'unknown'` in

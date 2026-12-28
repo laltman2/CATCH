@@ -119,3 +119,54 @@ jobs:
       - run: pip list
       - name: Run tests
         run: python -m pytest --tb=short -q
+
+  package:
+    # what pip installs is the wheel, not the checkout: a file that the wheel
+    # lacks works everywhere but for a user
+    name: Wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libgl1
+      - name: Build the wheel
+        run: |
+          pip install build
+          python -m build --wheel
+      - name: Install the wheel, not the checkout
+        run: pip install "$(ls dist/*.whl)[fit]"
+      - name: The installed environment is consistent
+        run: pip check
+      - name: Use the installed package from outside the checkout
+        working-directory: ${{ runner.temp }}
+        env:
+          IMAGE: ${{ github.workspace }}/docs/images/test_image_large.png
+        run: |
+          python -m CATCH.customization.evaluation.scene_run --help > /dev/null
+          python - <<'EOF'
+          import os
+          import numpy as np
+          from PIL import Image
+          import CATCH
+          assert 'site-packages' in CATCH.__file__, CATCH.__file__
+          assert CATCH.__version__ != 'unknown'
+
+          # the shipped weights, on the example hologram, with a fit
+          image = np.asarray(Image.open(os.environ['IMAGE']).convert('L'))
+          results = CATCH.CATCHapp(device='cpu', compile=False)(
+              image, fit=True)
+          assert np.isfinite(results.a_fit).any(), results.to_string()
+
+          # the stored truth of the evaluation sets
+          from CATCH.customization.evaluation import sets
+          sets.verify('dev', 1)
+          print('the installed package works:', CATCH.__file__)
+          EOF

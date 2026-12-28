@@ -41,6 +41,8 @@ A microscope is described by three numbers, given as a mapping to
 
 .. code-block:: python
 
+   from CATCH import CATCHapp
+
    instrument = dict(wavelength=0.640, magnification=0.1732, n_m=1.332)
    app = CATCHapp(instrument=instrument)
 
