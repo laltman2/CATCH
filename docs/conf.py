@@ -11,7 +11,7 @@ sys.path.insert(0, str(root / 'src'))
 
 project = 'CATCH'
 author = 'Lauren E. Altman and David G. Grier'
-copyright = '2026, David G. Grier'
+copyright = '2021-2026, Lauren E. Altman and David G. Grier'
 # pyproject.toml is the one place where the version is written; read it
 # directly, because the documentation is built without installing CATCH.
 release = tomllib.loads((root / 'pyproject.toml').read_text())[

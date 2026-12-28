@@ -184,6 +184,7 @@ under Award Number DMR-2428983.
 
 ## License
 CATCH is released under the [MIT License](LICENSE).
+Copyright (c) 2021-2026 Lauren E. Altman and David G. Grier.
 
 The optional extras `fit` and `train` install
 [pylorenzmie](https://github.com/davidgrier/pylorenzmie), which is distributed
