@@ -57,9 +57,10 @@ The size of a particle is not needed here, because the Estimator finds it
 from the radial profile.  The network therefore has the two outputs of a
 center-finder only:
 
-* the *logit* of a center in each cell, trained against a Gaussian peak
-  (a standard deviation of 1.5 cells) at each true center with the focal loss of CenterNet, which
-  weighs the cells near a center less than the empty cells far from one; and
+* the *logit* of a center in each cell, trained against a Gaussian peak (a
+  standard deviation of 1.5 cells) at each true center with the focal loss of
+  CenterNet, which weighs the cells near a center less than the empty cells far
+  from one; and
 * the *offset*, two numbers between 0 and 1 for the position inside the cell,
   trained with an L1 loss in the cells that hold a center.
 

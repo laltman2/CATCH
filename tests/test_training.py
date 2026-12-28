@@ -1,5 +1,8 @@
 '''Training: the frames, and short runs of both training commands'''
+import contextlib
+import io
 import json
+import logging
 import tempfile
 import unittest
 from importlib.util import find_spec
@@ -14,6 +17,7 @@ import torch
 from CATCH.Estimator import Estimator
 from CATCH.Localizer import Localizer
 from CATCH.lib.networks import NRADII
+from CATCH.customization.training import common
 from CATCH.customization.training import estimator as TE
 from CATCH.customization.training import localizer as TL
 from CATCH.customization.training.frames import Frames, Ranges
@@ -51,6 +55,34 @@ class TestFrames(unittest.TestCase):
     def test_evaluation_seeds_are_refused(self) -> None:
         with self.assertRaises(ValueError):
             Frames(2026, SMALL)
+
+
+class TestProgress(unittest.TestCase):
+
+    def test_an_evaluation_is_logged_and_not_printed(self) -> None:
+        out = io.StringIO()
+        with (tempfile.TemporaryDirectory() as directory,
+              contextlib.redirect_stdout(out),
+              self.assertLogs(common.logger, 'INFO') as logs):
+            common.log_evaluation(Path(directory), dict(step=3))
+            text = (Path(directory) / 'eval.jsonl').read_text()
+        self.assertEqual(json.loads(text), dict(step=3))
+        self.assertIn('EVAL {"step": 3}', logs.output[0])
+        self.assertEqual(out.getvalue(), '')
+
+    def test_the_command_line_prints_the_messages(self) -> None:
+        root = logging.getLogger()
+        handlers, level = root.handlers[:], root.level
+        out = io.StringIO()
+        try:
+            root.handlers = []
+            with contextlib.redirect_stdout(out):
+                common.show_progress()
+                common.logger.info('step %d', 7)
+        finally:
+            root.handlers = handlers
+            root.setLevel(level)
+        self.assertEqual(out.getvalue(), 'step 7\n')
 
 
 class TestLocalizerTraining(unittest.TestCase):

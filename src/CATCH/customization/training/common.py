@@ -7,13 +7,28 @@ its evaluations (``eval.jsonl``).
 from __future__ import annotations
 
 import json
+import logging
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
 import torch
 
 from CATCH.Localizer import model_directory, weights_digest
+
+logger = logging.getLogger(__name__)
+
+
+def show_progress() -> None:
+    '''Print what the training logs, for a run from the command line
+
+    The training functions report their progress to :mod:`logging` at the
+    level ``INFO``, which a program that calls them does not see unless it
+    asks.  The messages go to the standard output, without a prefix.
+    '''
+    logging.basicConfig(level=logging.INFO, format='%(message)s',
+                        stream=sys.stdout)
 
 
 def restore(net: torch.nn.Module, opt: torch.optim.Optimizer, state: Path,
@@ -51,11 +66,11 @@ def restore(net: torch.nn.Module, opt: torch.optim.Optimizer, state: Path,
         opt.load_state_dict(saved['opt'])
         if sched is not None:
             sched.load_state_dict(saved['sched'])
-        print('resumed at step', saved['step'], flush=True)
+        logger.info('resumed at step %d', saved['step'])
         return int(saved['step'])
     if init:
         weights = model_directory(kind, init) / 'weights.pt'
-        print('fine-tuning', weights, flush=True)
+        logger.info('fine-tuning %s', weights)
         net.load_state_dict(torch.load(weights, map_location=device,
                                        weights_only=True))
     return 0
@@ -109,7 +124,7 @@ def checkpoint(state: Path, **contents: Any) -> None:
 
 
 def log_evaluation(out: Path, record: dict[str, Any]) -> None:
-    '''Print an evaluation and append it to ``eval.jsonl``'''
-    print('EVAL', json.dumps(record), flush=True)
+    '''Log an evaluation and append it to ``eval.jsonl``'''
+    logger.info('EVAL %s', json.dumps(record))
     with open(out / 'eval.jsonl', 'a') as f:
         f.write(json.dumps(record) + '\n')

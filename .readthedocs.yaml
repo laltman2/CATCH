@@ -5,8 +5,8 @@ build:
   tools:
     python: '3.12'
 
-# The documentation is built without PyTorch or YOLOv5 (docs/conf.py mocks
-# them), so install only what Sphinx needs, not the package.
+# The documentation is built without PyTorch and pylorenzmie (docs/conf.py
+# mocks them), so install only what Sphinx needs, not the package.
 python:
   install:
     - requirements: docs/requirements.txt

@@ -27,6 +27,7 @@ on an Apple M-series GPU with ``PYLORENZMIE_BACKEND=torch``.
 from __future__ import annotations
 
 import argparse
+import logging
 import math
 import time
 from pathlib import Path
@@ -38,10 +39,12 @@ from torch import nn
 
 from CATCH.customization.evaluation.matching import match
 from CATCH.customization.training.common import (
-    checkpoint, configure, log_evaluation, restore, seal)
+    checkpoint, configure, log_evaluation, restore, seal, show_progress)
 from CATCH.Localizer import default_device
 from CATCH.lib.networks import STRIDE, DetectorNet, grid_shape, peaks
 from CATCH.customization.training.frames import Frames, Ranges
+
+logger = logging.getLogger(__name__)
 
 #: width of the Gaussian peak of a center [cells]
 SIGMA = 1.5
@@ -180,9 +183,11 @@ def train(out: str | Path, steps: int, init: str | None = None,
         totals += (lh, lo)
         if step % 100 == 0 or step == steps:
             n = 100 if step % 100 == 0 else step % 100
-            print(f'{step} heat {totals[0] / n:.3f} offset '
-                  f'{totals[1] / n:.3f} '
-                  f'{seen / (time.time() - t):.1f} frames/s', flush=True)
+            logger.info('%d heat %.3f offset %.3f %.1f frames/s',
+                        step,
+                        totals[0] / n,
+                        totals[1] / n,
+                        seen / (time.time() - t))
             t, seen, totals = time.time(), 0, np.zeros(2)
         if step % 500 == 0 or step == steps:
             checkpoint(state, net=net.state_dict(), opt=opt.state_dict(),
@@ -223,6 +228,7 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover
     parser.add_argument('--nval', type=int, default=40)
     parser.add_argument('--device', default=None)
     a = parser.parse_args(argv)
+    show_progress()
     train(a.out, a.steps, a.init, a.lr, a.batch, a.every,
           Ranges(shape=tuple(a.shape), scales=tuple(a.scales)), a.seed,
           a.nval, device=a.device)

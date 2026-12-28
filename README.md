@@ -27,9 +27,12 @@ radius and refractive index [3-6].
 
 The networks are trained on synthetic holograms and are meant for microscopes
 whose pixel, in wavelengths of the medium, is 1 to 2.5 times the reference
-pixel (0.048 µm at 0.447 µm in water).  They have been tested on simulated scenes of the reference instrument and of a few others, and on real frames of one microscope (0.120 µm per pixel); for another instrument, check the results before relying on them (see the evaluation docs).
-A frame takes about 60 ms plus 2 to 3 ms for each particle in it (on the
-GPU of an Apple M1 Pro; a frame of 10 particles takes about 80 ms).
+pixel (0.048 µm at 0.447 µm in water).  They have been tested on simulated
+scenes of the reference instrument and of a few others, and on real frames of
+one microscope (0.120 µm per pixel); for another instrument, check the results
+before relying on them (see the evaluation docs).  A frame takes about 60 ms
+plus 2 to 3 ms for each particle in it (on the GPU of an Apple M1 Pro; a frame
+of 10 particles takes about 80 ms).
 
 <img src="docs/images/test_image_crop.png" alt="Hologram of a colloidal sphere" width="200"/>
 

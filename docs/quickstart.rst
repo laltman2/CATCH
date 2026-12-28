@@ -65,7 +65,8 @@ column                          meaning
 ``edge``                        ``True`` if the box crosses an image edge
 ``saturated``                   fraction of the box at the limit of the camera,
                                 or not finite
-``snr``                         signal-to-noise ratio of the hologram in the box
+``snr``                         signal-to-noise ratio of the hologram in the
+                                box
 ``quality``                     ``''``, or why not to trust the particle:
                                 ``'low snr'``, ``'saturated'``, both, or
                                 ``'no estimate'``
@@ -138,7 +139,7 @@ them down when you are done:
        for frame in frames:
            results = catch(frame, fit=True)
 
-adds the reported fit (``x_fit``, ``y_fit``, ``z_fit``, ``a_fit``,
+``fit=True`` adds the reported fit (``x_fit``, ``y_fit``, ``z_fit``, ``a_fit``,
 ``n_fit``, ``redchi``), a ``flag`` (``''``, ``'high index'``,
 ``'outside prior'`` or ``'no fit'``), and how well the data constrain it:
 ``nsolutions``, the number of distinct solutions (by radius) within 0.5% of

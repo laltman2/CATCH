@@ -199,7 +199,7 @@ class RadialModel:
                  magnification: float, n_m: float,
                  device: torch.device | str = 'cpu', chunk: int = 512,
                  dtype: torch.dtype | None = None,
-                 compile: bool = True) -> None:  # noqa: A002
+                 compile: bool = True) -> None:  # noqa: A002 (as in torch)
         self.radii = np.asarray(radii, float)
         self.n_m = float(n_m)
         self.k_um = 2. * np.pi * self.n_m / float(wavelength)
@@ -276,8 +276,10 @@ class RadialModel:
         kz = self.k_px * z[:, None] * np.ones_like(R)[None, :]
         kr = np.hypot(krho, kz)
         phase = krho ** 2 / (kr + kz)            # k (r - z_p), no cancellation
-        T = lambda q: torch.as_tensor(q, device=self.device,  # noqa: E731
-                                      dtype=self.dtype)
+
+        def T(q: np.ndarray) -> torch.Tensor:
+            return torch.as_tensor(q, device=self.device, dtype=self.dtype)
+
         cf = T(np.stack([an0.real, an0.imag, an.real, an.imag,
                          bn.real, bn.imag]))
         inv, cos_t, sin_t = T(1 / kr), T(kz / kr), T(krho / kr)

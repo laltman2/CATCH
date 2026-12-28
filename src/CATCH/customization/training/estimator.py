@@ -45,6 +45,7 @@ camera that saturates records them (``--saturated``).
 from __future__ import annotations
 
 import argparse
+import logging
 import math
 import time
 from pathlib import Path
@@ -56,12 +57,14 @@ from torch import nn
 
 from CATCH.lib.instruments import REFERENCE
 from CATCH.customization.training.common import (
-    checkpoint, configure, log_evaluation, restore, seal)
+    checkpoint, configure, log_evaluation, restore, seal, show_progress)
 from CATCH.Localizer import default_device
 from CATCH.lib.lorenzmie import RadialModel
 from CATCH.lib.networks import CENTER, RADII, ProfileNet, profile_features
 from CATCH.lib.profiles import CAMERA_LEVEL, Profiler
 from CATCH.customization.training.frames import Frames, Ranges, log_uniform
+
+logger = logging.getLogger(__name__)
 
 PIXEL, N_M = REFERENCE['magnification'], REFERENCE['n_m']
 #: ranges of the training profiles: a_p [um], n_p - n_m, z_p [um]
@@ -293,7 +296,7 @@ def _library(path: Path, ranges: Ranges, scales: tuple[float, float],
     profiler = Profiler(device, compile=False)
     exact = RadialModel(RADII, REFERENCE['wavelength'], PIXEL, N_M, 'cpu',
                         compile=False)
-    print('measuring the library', flush=True)
+    logger.info('measuring the library')
     library = measure(Frames(seed + 7000, ranges), library_frames, profiler,
                       exact)
     val: dict[str, Any] = {}
@@ -307,8 +310,9 @@ def _library(path: Path, ranges: Ranges, scales: tuple[float, float],
                               **{f'val_{k}': v for k, v in val.items()}}
     np.savez(path, **arrays)
     library = dict(np.load(path))
-    print(f"library {len(library['res'])} profiles, validation "
-          f"{len(library['val_z'])}", flush=True)
+    logger.info('library %d profiles, validation %d',
+                len(library['res']),
+                len(library['val_z']))
     return library
 
 
@@ -357,9 +361,11 @@ def train(out: str | Path, steps: int, init: str | None = None,
         step += 1
         if step % 100 == 0 or step == steps:
             n = step - last
-            print(f'{step} loss {total / n:.3f} ce {float(ce.detach()):.2f} '
-                  f'{n * batch / (time.time() - start):.0f} profiles/s',
-                  flush=True)
+            logger.info('%d loss %.3f ce %.2f %.0f profiles/s',
+                        step,
+                        total / n,
+                        float(ce.detach()),
+                        n * batch / (time.time() - start))
             start, last, total = time.time(), step, 0.
         if step % 500 == 0 or step == steps:
             checkpoint(state, net=net.state_dict(), opt=opt.state_dict(),
@@ -407,6 +413,7 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover
                         'was trained')
     parser.add_argument('--device', default=None)
     a = parser.parse_args(argv)
+    show_progress()
     train(a.out, a.steps, a.init, a.lr, a.batch, a.every, tuple(a.scales),
           a.library_frames, a.validation_frames, a.seed, device=a.device,
           saturated=a.saturated,

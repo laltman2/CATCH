@@ -9,22 +9,22 @@ Keep the virtual environment **outside** the repository:
 
 ```sh
 python3 -m venv ~/python/venvs/catch
-~/python/venvs/catch/bin/pip install -e ".[dev]"
+~/python/venvs/catch/bin/pip install -e ".[dev,train]"
 ~/python/venvs/catch/bin/python -m pytest
 ```
 
-The repository root is the Python package `CATCH`; the editable install maps
-it to that name, so `import CATCH` works from anywhere.  The `fit` and
-`train` extras (pylorenzmie, for the fits, the training and the evaluation
-harness) are optional; the tests use models with random weights
-(`tests/random_models.py`), except a few that fine-tune from the shipped ones.
+The package is in `src/CATCH`; the editable install makes `import CATCH` work
+from anywhere, and the tests import the installed package.  The `train` extra
+installs pylorenzmie, for the fits, the training and the evaluation harness;
+without it the tests that need it are skipped.  The tests use models with
+random weights (`tests/random_models.py`), except the few that check the
+shipped ones.
 
 Other commands: `python -m pytest --cov` (coverage), `ruff check .` (lint),
 `pyright` (types; CI pins the version, `pip install pyright==1.1.414`),
 `python -m sphinx -W -b html docs docs/_build/html` (the documentation, after
 `pip install -r docs/requirements.txt`) and `pre-commit install` (runs ruff
-before each commit).  The package is in `src/CATCH`; install it
-with `pip install -e ".[dev,train]"` so that the tests import it.
+before each commit).
 
 ## Style
 

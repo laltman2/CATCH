@@ -38,7 +38,7 @@ autodoc_default_options = {
     'show-inheritance': True,
 }
 
-# The documentation is built without PyTorch, OpenCV and pylorenzmie
+# The documentation is built without PyTorch and pylorenzmie
 autodoc_mock_imports = ['torch', 'pylorenzmie']
 
 intersphinx_mapping = {
@@ -59,6 +59,18 @@ nitpick_ignore_regex = [
 # -- HTML output -------------------------------------------------------------
 
 html_theme = 'pydata_sphinx_theme'
+html_title = 'CATCH'
+html_static_path = ['_static']
+html_css_files = ['nyu.css']
+
 html_theme_options = {
     'github_url': 'https://github.com/laltman2/CATCH',
+    'show_toc_level': 2,
+    'navigation_with_keys': True,
+    'show_nav_level': 2,
+    'navbar_end': ['navbar-icon-links', 'theme-switcher'],
+    'footer_start': ['copyright'],
+    'footer_end': ['sphinx-version'],
 }
+
+html_sidebars = {'**': []}

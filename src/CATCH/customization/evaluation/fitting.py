@@ -3,8 +3,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-
 from CATCH.customization.evaluation.cases import INSTRUMENT, Case, Crop
+# some of these are only re-exported, for the scripts of the harness
 from CATCH.lib.fitter import (LIMITS, LOSSES, NPIXELS, fit,  # noqa: F401
                               fit_particle, start_redchi)
 from CATCH.lib.instruments import pixel_ratio
