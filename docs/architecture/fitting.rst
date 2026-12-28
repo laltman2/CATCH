@@ -9,8 +9,8 @@ start is by design close enough for a fit to lock on, and the fit refines it.
 :class:`~CATCH.CATCHapp.CATCHapp` offers the hand-off as a convenience:
 ``analyze(fit=True)`` (or ``CATCHapp(...)(image, fit=True)``) fits each
 particle from every one of its starts and chooses the result.  It needs
-pylorenzmie (``pip install "CATCH[fit]"``), which is imported only when a fit
-is made.
+pylorenzmie (``pip install ".[fit]"`` in a checkout of CATCH), which is
+imported only when a fit is made.
 
 The steps
 ---------

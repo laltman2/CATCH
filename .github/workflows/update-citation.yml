@@ -20,7 +20,10 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           DATE="$(date -u +%Y-%m-%d)"
           sed -i "s/^version: .*/version: \"${VERSION}\"/" CITATION.cff
-          sed -i "s/^date-released: .*/date-released: \"${DATE}\"/" CITATION.cff
+          # the first release has no date to replace
+          grep -q '^date-released:' CITATION.cff \
+            || echo 'date-released:' >> CITATION.cff
+          sed -i "s/^date-released:.*/date-released: \"${DATE}\"/" CITATION.cff
 
       - name: Commit and push
         run: |

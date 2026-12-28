@@ -10,7 +10,7 @@ sys.path.insert(0, str(root / 'src'))
 # -- Project information -----------------------------------------------------
 
 project = 'CATCH'
-author = 'David G. Grier'
+author = 'Lauren E. Altman and David G. Grier'
 copyright = '2026, David G. Grier'
 # pyproject.toml is the one place where the version is written; read it
 # directly, because the documentation is built without installing CATCH.

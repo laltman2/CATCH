@@ -11,9 +11,9 @@ pixel): measure how well they do for yours with the evaluation harness
 outside that range, when they do not do well enough, or to fine-tune for the
 noise and backgrounds of a particular setup.
 
-Training needs pylorenzmie (``pip install "./CATCH[train]"``) and, for
-reasonable times, a GPU; set ``PYLORENZMIE_BACKEND=torch`` to render the
-frames on it.  Both commands make their data on the fly from a seed (the
+Training needs pylorenzmie (``pip install ".[train]"`` in a checkout of CATCH)
+and, for reasonable times, a GPU; set ``PYLORENZMIE_BACKEND=torch`` to render
+the frames on it.  Both commands make their data on the fly from a seed (the
 seeds of the evaluation sets are refused), write a model directory that
 ``CATCHapp`` loads, and resume an interrupted run when they are run again.
 

@@ -128,7 +128,7 @@ and `CATCHapp(lmodel='runs/localizer', emodel='runs/estimator')`; see
 ## Development
 ```sh
 python3 -m venv ~/python/venvs/catch      # keep the venv outside the checkout
-~/python/venvs/catch/bin/pip install -e "./CATCH[dev]"
+~/python/venvs/catch/bin/pip install -e ".[dev]"
 ~/python/venvs/catch/bin/python -m pytest --cov
 ruff check .
 ```

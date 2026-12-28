@@ -8,7 +8,8 @@ estimates is reported too, but it is not the measure of success: an
 estimate within a few percent can still start a fit outside the valley of
 a large sphere.
 
-The harness needs pylorenzmie (``pip install "./CATCH[train]"``).
+The harness needs pylorenzmie (``pip install ".[train]"`` in a checkout of
+CATCH).
 
 Scenes with several particles
 -----------------------------

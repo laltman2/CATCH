@@ -12,11 +12,12 @@ checkout:
    cd CATCH
    pip install .
 
-The fits (``analyze(fit=True)``) need pylorenzmie:
+The fits (``analyze(fit=True)``) need pylorenzmie; in the same
+directory:
 
 .. code-block:: sh
 
-   pip install "./CATCH[fit]"
+   pip install ".[fit]"
 
 CATCH runs on a CUDA GPU, on Apple's GPU, or on the CPU (much slower), and
 chooses the fastest by itself.

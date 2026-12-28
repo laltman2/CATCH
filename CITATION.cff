@@ -9,12 +9,17 @@ abstract: >-
   holograms and estimate their position, radius and refractive index well
   enough for a fit of the Lorenz-Mie theory to lock on.
 authors:
+  - family-names: Altman
+    given-names: Lauren E.
+    orcid: https://orcid.org/0000-0001-8952-9047
+    affiliation: New York University
   - family-names: Grier
     given-names: David G.
     orcid: https://orcid.org/0000-0002-4382-5139
     affiliation: New York University
 repository-code: https://github.com/laltman2/CATCH
 license: MIT
+url: https://github.com/laltman2/CATCH
 version: "3.0.0"
 keywords:
   - holography

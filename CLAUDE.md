@@ -62,7 +62,10 @@ and modified code; do not reformat untouched code as a side effect.
   documentation is built without installing CATCH.  Do not duplicate it
   elsewhere.  After changing it, refresh the editable install
   (`pip install -e . --no-deps`), which is what `importlib.metadata`
-  serves.  `CITATION.cff` carries the version too, and a test compares it.
+  serves.  `CITATION.cff` carries the version of the last release:
+  `update-citation.yml` writes it and the date when a tag is pushed, so
+  never edit them by hand (a test checks only that the cited version is not
+  ahead of `pyproject.toml`).
 - Dependencies have lower bounds only, never upper caps (those are for
   the user's environment to decide): `numpy>=1.26` and `pandas>=2.1` as in
   pylorenzmie, which the `fit` and `train` extras install anyway,

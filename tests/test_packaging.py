@@ -16,6 +16,10 @@ class TestPackaging(unittest.TestCase):
         with open(ROOT / 'pyproject.toml', 'rb') as f:
             self.config = tomllib.load(f)
 
+    @staticmethod
+    def numbers(version: str) -> tuple[int, ...]:
+        return tuple(int(part) for part in version.split('.'))
+
     def test_version_is_written_once(self) -> None:
         '''The version lives in pyproject.toml only.'''
         self.assertNotIn('dynamic', self.config['project'])
@@ -53,11 +57,15 @@ class TestPackaging(unittest.TestCase):
         data = self.config['tool']['setuptools']['package-data']['CATCH']
         self.assertIn('py.typed', data)
 
-    def test_the_citation_is_of_this_version(self) -> None:
+    def test_the_citation_is_not_ahead_of_this_version(self) -> None:
+        '''update-citation.yml writes the version after the tag is pushed,
+        so the citation is of the last release until then.'''
         text = (ROOT / 'CITATION.cff').read_text()
         cited = re.search(r'^version:\s*"?([\w.]+)"?\s*$', text, re.M)
         assert cited is not None
-        self.assertEqual(cited.group(1), self.config['project']['version'])
+        self.assertLessEqual(
+            self.numbers(cited.group(1)),
+            self.numbers(self.config['project']['version']))
         self.assertNotIn('YOLO', text)         # the 2.x localizer is gone
 
     def test_the_package_says_that_it_is_typed(self) -> None:
