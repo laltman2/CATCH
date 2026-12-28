@@ -110,6 +110,15 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
   `sets.verify` checks, and the results on the frozen test set in
   `benchmarks/catch-3.0.0`.
 
+**Use without PyTorch**
+
+* `python -m CATCH.customization.export` (the `onnx` extra) writes CATCH to one
+  ONNX file for a shape of the frame and an instrument: a normalized frame in,
+  `x_p, y_p, confidence, z_p, a_p, n_p` for each particle out.  It runs in
+  OpenCV 5 and in ONNX Runtime.  It finds the same particles as `CATCHapp` but
+  does not check its estimates against the Lorenz-Mie theory: on simulated
+  scenes the radius is within 1% for 79% of the particles, against 83%.
+
 **Models and package**
 
 * The distribution is named `catch-python` (the package is still imported as

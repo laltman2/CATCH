@@ -40,6 +40,7 @@ before relying on them (:doc:`evaluation`).
    architecture/index
    conventions
    training
+   export
    evaluation
    api/catch
    api/models

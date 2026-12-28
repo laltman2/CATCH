@@ -253,6 +253,52 @@ the scatter: for 3 um silica, a median radius of 1.52, 1.53 and 1.53 um and
 an interquartile range of 0.07, 0.06 and 0.05 um (the nominal radius is
 1.5 um).
 
+.. _evaluation-onnx:
+
+The ONNX file
+-------------
+
+The file of :doc:`export` returns the candidate that the network prefers, where
+CATCH returns the one that agrees best with the Lorenz-Mie theory.  On 80
+simulated scenes of 1 to 5 particles for each of two instruments (noise 0.05;
+``make_scenes`` with the seeds 777 and 778), over all the particles:
+
+=============================  ========  =========  ========  =========
+..                             0.048 um per pixel   0.1732 um per pixel
+-----------------------------  -------------------  -------------------
+..                             CATCH     ONNX file  CATCH     ONNX file
+=============================  ========  =========  ========  =========
+Particles found                99%       99%        100%      100%
+Radius within 1%               83%       79%        72%       62%
+Radius within 3%               95%       97%        96%       95%
+Median error of the center     0.06      0.05       0.01      0.01
+Median error of ``z_p``        0.14%     0.37%      0.16%     0.29%
+Median error of ``a_p``        0.28%     0.53%      0.45%     0.74%
+Median error of ``n_p``        0.002     0.004      0.006     0.009
+=============================  ========  =========  ========  =========
+
+The errors of the center are in pixels.  The network of the file was run in
+PyTorch for this; OpenCV gives the same numbers to 0.001 pixels in ``z_p``.
+
+On 97 frames of three videos of 3 um silica spheres in flow (0.173 um per
+pixel, up to 31 particles in a frame), run in OpenCV, the file finds 2398 of
+the 2421 particles that CATCH finds.  Against the 1541 fits with a radius of
+1.35 to 1.75 um, away from the edges, which started from the estimates of
+CATCH:
+
+============================================  =====  =========
+..                                            CATCH  ONNX file
+============================================  =====  =========
+Radius within 3% of the fit                   14%    7%
+Radius within 10% of the fit                  57%    42%
+Median difference of ``a_p``                  9.0%   11.4%
+Median difference of ``z_p``                  5.1%   6.2%
+============================================  =====  =========
+
+Both overestimate the radius of these spheres (medians of 1.63 and 1.67 um; the
+fits have 1.50 um), more than on simulated scenes: an estimate is a start for a
+fit, and not a measurement.
+
 Comparing versions of CATCH
 ---------------------------
 

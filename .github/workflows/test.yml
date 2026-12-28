@@ -43,7 +43,7 @@ jobs:
           cache-dependency-path: pyproject.toml
       # the ``train`` extra (pylorenzmie) is needed for the checks of the
       # fits, the training and the evaluation, which import it
-      - run: pip install -e ".[dev,train]" pyright==1.1.414
+      - run: pip install -e ".[dev,train,onnx]" pyright==1.1.414
       - run: pyright
 
   docs:
@@ -86,8 +86,11 @@ jobs:
       # the tests use random weights, except tests/test_shipped_models.py,
       # which loads the shipped ones; pylorenzmie (the ``train`` extra) is
       # for the tests of the fits, the training and the harness
+      # OpenCV and ONNX Runtime run the file that CATCH exports
       - name: Install package and test dependencies
-        run: pip install -e ".[dev,train]"
+        run: >
+          pip install -e ".[dev,train,onnx]"
+          "opencv-python-headless>=5" onnxruntime
       - name: Run tests with coverage
         run: python -m pytest --cov --tb=short -q
 

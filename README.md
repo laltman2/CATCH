@@ -128,6 +128,12 @@ python -m CATCH.customization.training.estimator runs/estimator --steps 40000
 and `CATCHapp(lmodel='runs/localizer', emodel='runs/estimator')`; see
 [docs/training.rst](docs/training.rst).
 
+## Use without PyTorch
+`python -m CATCH.customization.export catch.onnx --shape 1024 1280` writes
+CATCH to one ONNX file that OpenCV 5 can run (`pip install ".[onnx]"`).  It
+finds the same particles, but without the check against the Lorenz-Mie theory
+it is less accurate; see [docs/export.rst](docs/export.rst).
+
 ## Development
 ```sh
 python3 -m venv ~/python/venvs/catch      # keep the venv outside the checkout

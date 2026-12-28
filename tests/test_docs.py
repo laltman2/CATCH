@@ -3,8 +3,8 @@
 The examples of a page run in order, in one namespace, as a reader would type
 them, and in a process of their own.  They use the shipped models and the
 example hologram.  A line such as ``raw = ...`` stands for data of the reader,
-which are made here.  An example that needs pylorenzmie is skipped if it is
-not installed.
+which are made here.  An example that needs an optional library is skipped if
+it is not installed.
 '''
 import json
 import re
@@ -40,7 +40,7 @@ for number, source in enumerate(json.load(sys.stdin), start=1):
     try:
         exec(compile(source, f'<example {number}>', 'exec'), names)
     except ModuleNotFoundError as error:
-        if error.name != 'pylorenzmie':
+        if error.name not in ('pylorenzmie', 'onnx', 'cv2'):
             raise
         print(f'skipped {number}: {error}', file=sys.stderr)
 '''

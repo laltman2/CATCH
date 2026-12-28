@@ -47,6 +47,8 @@ Repository = "https://github.com/laltman2/CATCH"
 fit   = ["pylorenzmie>=3.18.0"]
 # synthetic data, training and the evaluation harness
 train = ["pylorenzmie>=3.18.0"]
+# writing CATCH to an ONNX file (customization.export)
+onnx  = ["onnx>=1.16", "torch>=2.5"]
 dev   = ["pytest", "pytest-cov", "ruff"]
 docs  = ["pydata-sphinx-theme", "sphinx", "sphinx-autodoc-typehints"]
 

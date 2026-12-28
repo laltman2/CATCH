@@ -50,3 +50,30 @@ it and, where there is one, what would reopen it. What changed for users is in
   52.9% of the 1,381 particles of the frozen test set from the best start, and
   for 56, 46 and 29% at radii of 3, 4 and 5 um. The released ones reach 67.8%,
   and 64, 77 and 78%.
+
+## ONNX file
+
+- **The file leaves out the Lorenz-Mie check** (2026-12-28). It keeps the
+  networks in a form that OpenCV runs without PyTorch, and the coefficients of
+  the theory are not simple to write in ONNX. The cost is in
+  `docs/evaluation.rst`. Reopen if a program without PyTorch needs starts for
+  fits.
+- **The file measures medians and refines the centers** (2026-12-28). With
+  neither, 46% of 267 particles had a radius within 1%; with a linear fit of
+  the asymmetry and medians, 71%. A median over 512 directions does slightly
+  worse than one over 1,024, and 2,048 do no better.
+- **The centers are refined over 128 rings, without a limit** (2026-12-28).
+  Fewer rings (24 to 64), or a return to the center of the detector when it
+  moves by more than 1 pixel as in the Localizer, are no better on simulated
+  scenes, and on crowded videos of 3 um silica they agree less with the fits
+  (0.50 to 0.83 pixels, against 0.48; 0.76 without refinement, 0.35 for
+  CATCH).
+- **The file has 40 rows by default** (2026-12-28), as the Localizer. Those
+  videos have up to 31 particles in a frame, and particles beyond the number
+  of rows are lost silently. The cost is time: 0.5 s for a frame with 40 rows
+  and 0.2 s with 10, in OpenCV on an Apple M1 Pro.
+- **The older exporter of PyTorch writes it** (2026-12-28). The newer one
+  (`dynamo=True`) crashed the interpreter on this network with torch 2.16.
+  Reopen when PyTorch removes the older one.
+- **The file needs OpenCV 5** (2026-12-28). OpenCV 4.14 stops at the first
+  operation of the detector that clips a constant.

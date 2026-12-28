@@ -19,8 +19,8 @@ simulated scenes of a few instruments and on real frames of one, so the claim
 for other instruments is open). Trained on synthetic data.
 
 `pyproject.toml` holds the packaging, ruff, pytest, coverage and pyright
-settings; extras are `fit` (pylorenzmie), `train` (pylorenzmie), `dev` and
-`docs`. Tests are in `tests/` (run `python -m pytest --cov`), CI is
+settings; extras are `fit` (pylorenzmie), `train` (pylorenzmie), `onnx`, `dev`
+and `docs`. Tests are in `tests/` (run `python -m pytest --cov`), CI is
 `.github/workflows/test.yml` (ruff, actionlint, pyright, Sphinx, tests on
 Python 3.11-3.14 on Linux, a job that installs the wheel and uses it from
 outside the checkout, and a job with the lowest versions of the dependencies,
@@ -123,6 +123,11 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   `scan.py`, `matching.py`, `cases.py`, `extent.py` (`feature_extent`: the 20th
   zero crossing, about 10 bright rings, of a hologram). Baselines in
   `benchmarks/`.
+- `customization/export.py` — `export(path, shape, instrument, count)` (`python
+  -m CATCH.customization.export`, the `onnx` extra): both networks, the peaks,
+  a refinement of the centers and the radial profiles as one ONNX graph that
+  OpenCV runs; no Lorenz-Mie check, no resizing, no saturation mask. Tests run
+  the file if OpenCV or ONNX Runtime is installed, as in CI.
 - `docs/images/` — example holograms. Media files live only under `docs/`.
 - `tutorials/` — the notebook `tutorials/Using_CATCH.ipynb`, written for CATCH
   3 and run with its outputs saved (rerun it when the output of `CATCHapp`
