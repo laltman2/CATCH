@@ -22,12 +22,13 @@ for other instruments is open). Trained on synthetic data.
 settings; extras are `fit` (pylorenzmie), `train` (pylorenzmie), `dev` and
 `docs`. Tests are in `tests/` (run `python -m pytest --cov`), CI is
 `.github/workflows/test.yml` (ruff, actionlint, pyright, Sphinx, tests on
-Python 3.11-3.14 on Linux and macOS, a job that installs the wheel and uses it
-from outside the checkout, and a job with the lowest versions of the
-dependencies, whose pins `tests/test_packaging.py` compares with the lower
-bounds in `pyproject.toml`), and the documentation is in `docs/`. CATCH 2
-(YOLOv5 Localizer, crop Estimator) was removed in 3.0; its baseline numbers are
-in `benchmarks/catch-2.0.0`.
+Python 3.11-3.14 on Linux, a job that installs the wheel and uses it from
+outside the checkout, and a job with the lowest versions of the dependencies,
+whose pins `tests/test_packaging.py` compares with the lower bounds in
+`pyproject.toml`) and `macos.yml` (the tests on macOS, for which a release does
+not wait), and the documentation is in `docs/`. CATCH 2 (YOLOv5 Localizer, crop
+Estimator) was removed in 3.0; its baseline numbers are in
+`benchmarks/catch-2.0.0`.
 
 `DECISIONS.md` has the choices that have been made and the measurements behind
 them: read it before reopening one, and add to it when a choice is settled.

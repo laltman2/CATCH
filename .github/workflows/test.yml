@@ -64,15 +64,13 @@ jobs:
       - run: python -m sphinx -W --keep-going -b html docs docs/_build/html
 
   test:
-    # macOS runners run the arm64 builds of the libraries (the platform CATCH
-    # is developed on); they have no GPU, so the GPU path is not exercised
-    name: Python ${{ matrix.python-version }} on ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    # macOS has a workflow of its own, macos.yml
+    name: Python ${{ matrix.python-version }} on ubuntu-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v7
@@ -82,7 +80,6 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Install system dependencies
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q libgl1

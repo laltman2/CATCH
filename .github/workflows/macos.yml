@@ -1,0 +1,44 @@
+name: macOS
+
+# The suite on macOS, whose runners run the arm64 builds of the libraries
+# (the platform CATCH is developed on); they have no GPU, so the GPU path is
+# not exercised.  It is apart from the Tests workflow, which a release waits
+# for, because GitHub often has no macOS runner to give: a job that never
+# starts must not hold up a release.  A failure of a job that did run is a
+# real one: look at it.
+
+on:
+  push:
+    branches: ["master"]
+  pull_request:
+    branches: ["master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# only the newest commit is worth a runner
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }} on macos-latest
+    runs-on: macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install package and test dependencies
+        run: pip install -e ".[dev,train]"
+      - name: Run tests
+        run: python -m pytest --tb=short -q

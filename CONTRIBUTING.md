@@ -52,7 +52,9 @@ The package is published on PyPI as `catch-python`; the import name stays
 `CATCH`.
 `pyproject.toml` holds the only copy of the version.  To release: update
 `CHANGELOG.md`, change `version` in `pyproject.toml`, push to `master`, wait
-for continuous integration to pass, then tag and push the tag:
+for the Tests workflow to pass, then tag and push the tag.  The macOS workflow
+is apart and does not hold up a release, because GitHub often has no macOS
+runner: run the tests on a Mac before tagging if it did not run.
 
 ```sh
 git tag -a vX.Y.Z -m "CATCH X.Y.Z" && git push origin vX.Y.Z
