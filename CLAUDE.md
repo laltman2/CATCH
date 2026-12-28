@@ -29,6 +29,11 @@ bounds in `pyproject.toml`), and the documentation is in `docs/`. CATCH 2
 (YOLOv5 Localizer, crop Estimator) was removed in 3.0; its baseline numbers are
 in `benchmarks/catch-2.0.0`.
 
+`DECISIONS.md` has the choices that have been made and the measurements behind
+them: read it before reopening one, and add to it when a choice is settled.
+Measurements, dates and history do not belong in a guide of `docs/`
+(`docs/evaluation.rst`, which reports the performance, is the exception).
+
 ## Package layout
 
 The package is `src/CATCH` (a `src` layout: `pip install -e ".[dev,train]"`

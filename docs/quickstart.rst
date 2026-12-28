@@ -96,13 +96,11 @@ frame with a boolean mask (``True`` for the pixels to leave out):
 
 That is exact, which a level cannot be: when the background is not uniform the
 saturated pixels are at ``(255 - dark) / (background - dark)`` after the
-division, a level that changes across the frame.  On simulated scenes with a
-background that varies by 25% to either side of its mean, the fits lock on for
-73% of the particles with the mask, 65% with a single level of 2.55 and 55%
-without masking.
-``saturation`` also takes that level, in units of the background (a number,
-``catch(image, saturation=2.55)``), a single mask for all the images or one
-for each (a sequence), and ``numpy.inf`` switches it off.
+division, a level that changes across the frame.  More fits succeed with the
+mask than with a level, and fewest without either.  ``saturation`` also takes
+that level, in units of the background (a number, ``catch(image,
+saturation=2.55)``), a single mask for all the images or one for each (a
+sequence), and ``numpy.inf`` switches it off.
 
 ``snr`` is the energy of the hologram in the box (the deviation of the
 pixels from the background, squared and summed, over the variance of the
@@ -162,13 +160,8 @@ pixels fit better and take longer:
 
    catch = CATCHapp(rings=10, npixels=8000)
 
-On 717 simulated particles with neighbors and edges, fits from five starts
-locked on for 77.4% with 10 rings, against 69.7% with 20, and 80.6% with
-10 rings and 8,000 pixels.  In simulation the gain from fewer rings is the
-density of the pixels (20 rings with twice the pixels do as well); on real
-frames of 1 um polystyrene and 3 um silica the 10-ring fits had fewer
-ambiguous solutions and agreed better with the streaming analysis, also at
-the same pixel density.
+The defaults suit most samples.  Try more pixels before more rings if a fit
+does not settle.
 
 Your instrument
 ---------------

@@ -277,8 +277,6 @@ CATCH 3.0.0, by the same procedure on the frozen test set
 start locks on for 67.8% of the particles (76.4% of the standard ones),
 against 76.8% for a fit from the true particles.  Up to a radius of 2 um it
 is at that limit; for 3 to 5 um it reaches 64, 77 and 78% against 88-90%.
-The first defaults of the 3.0 work (crops of 20 rings, an Estimator that was
-not yet trained for saturation) gave 52.9%, and 56, 46 and 29%.
 
 .. autofunction:: CATCH.customization.evaluation.cases.make_cases
 
