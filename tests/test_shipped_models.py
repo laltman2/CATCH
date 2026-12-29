@@ -1,12 +1,14 @@
 '''The shipped weights, loaded and run on the example hologram
 
-Every other test uses random weights (``random_models``).  This one loads
+Most other tests use random weights (``random_models``).  This one loads
 the models that CATCH ships, whose hashes ``Localizer`` and ``Estimator``
 verify, and checks that they find and size the particle of the example
 hologram, which a bad or swapped weights file would not.  The numbers are
-those of the shipped models, with tolerances for the platform.
+those of the shipped models, with tolerances for the platform.  A simulated
+hologram checks that a spherical aberration of the instrument is corrected.
 '''
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +16,7 @@ import pandas as pd
 from PIL import Image
 
 from CATCH.CATCHapp import CATCHapp
+from CATCH.Estimator import Estimator
 from CATCH.Localizer import Localizer
 
 IMAGE = (Path(__file__).resolve().parent.parent / 'docs' / 'images' /
@@ -69,6 +72,28 @@ class TestShippedModels(unittest.TestCase):
                 d = np.hypot(found['x_p'] - where[0],
                              found['y_p'] - where[1])
                 self.assertLess(d.min(), 1.)
+
+
+@unittest.skipUnless(find_spec('pylorenzmie'), 'pylorenzmie is not installed')
+class TestSphericalAberration(unittest.TestCase):
+
+    def test_the_setting_removes_the_aberration(self) -> None:
+        from pylorenzmie.theory import DistortedLorenzMie, Sphere
+        camera = dict(wavelength=0.640, magnification=0.1732, n_m=1.34)
+        model = DistortedLorenzMie(spherical=2.)
+        model.instrument.properties = camera
+        model.coordinates = model.meshgrid((601, 601))
+        model.particle = Sphere(x_p=300., y_p=300., z_p=180., a_p=1.,
+                                n_p=1.45)
+        image = np.asarray(model.hologram()).reshape(601, 601)
+        estimator = Estimator(device='cpu', compile=False)
+        ideal, aberrated = (
+            estimator(image, [300.], [300.], instrument).iloc[0]
+            for instrument in (camera, dict(camera, spherical=2.)))
+        self.assertAlmostEqual(aberrated.z_p, 180., delta=2.)
+        self.assertAlmostEqual(aberrated.a_p, 1., delta=.02)
+        self.assertGreater(abs(ideal.z_p - 180.), 9.)
+        self.assertLess(aberrated.misfit, ideal.misfit / 2)
 
 
 if __name__ == '__main__':  # pragma: no cover

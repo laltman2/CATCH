@@ -85,8 +85,12 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   cotangent of the downward recurrence divide by `sin(x)`; a test checks them
   against scipy and for smoothness at 3, 5 and 10 pi), `selection.py` (the
   choice among fits and the ambiguity, a lower bound), `fitter.py` (pylorenzmie
-  fits from starts; `evaluation.fitting` re-exports `fit`, `fit_particle`) and
-  `instruments.py` (conversion between instruments, `REFERENCE`). Shapes are
+  fits from starts; `evaluation.fitting` re-exports `fit`, `fit_particle`),
+  `instruments.py` (conversion between instruments, `REFERENCE`) and
+  `aberration.py` (`aberrated_radii`: the rings moved by an optional
+  `spherical` of the instrument, with pylorenzmie's `Distorted`; the
+  Estimator repeats the profile up to `PASSES` times, the fits keep the
+  coefficient, and the ONNX export refuses it). Shapes are
   padded to fixed chunks so compiled kernels are not rebuilt.
 - `models/localizer/`, `models/estimator/` — the trained models:
   `<name>/weights.pt` + `configuration.json` (the default is `default`; it

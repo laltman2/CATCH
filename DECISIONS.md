@@ -51,6 +51,25 @@ it and, where there is one, what would reopen it. What changed for users is in
   for 56, 46 and 29% at radii of 3, 4 and 5 um. The released ones reach 67.8%,
   and 64, 77 and 78%.
 
+## Spherical aberration
+
+- **The aberration is undone in the profile, before the network** (2026-12-28).
+  The networks stay trained on ideal holograms. A linear correction of the
+  results mends the height (16.8% to 2.9% at a coefficient of 2) but hardly
+  the radius (4.3% to 3.1%), probably because the estimate jumps between
+  near-degenerate solutions; moving the rings gives 1.0%. Reopen if an
+  artifact that does not move the rings has to be corrected.
+- **Three passes, with the height extrapolated** (2026-12-28). They do as well
+  as five plain ones or better. Each pass costs a profile and a check of the
+  candidates.
+- **The coefficient is given, not estimated** (2026-12-28). With a coefficient
+  of 1 or 3 where it is 2, the radius is off by 1.8 to 2.5%, less than with
+  no correction (4.3%).
+- **The aberration of the 3 um flow videos is open** (2026-12-28). Fits of 48
+  particles with one shared coefficient prefer 2 to 3, by 4 to 5% of the cost
+  and for every particle, but then find a radius of 1.60 um or more where
+  the nominal one is 1.5 um. The certified size of the spheres would decide.
+
 ## ONNX file
 
 - **The file leaves out the Lorenz-Mie check** (2026-12-28). It keeps the

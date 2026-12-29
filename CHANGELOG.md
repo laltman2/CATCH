@@ -52,6 +52,13 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
   pixel density, except for 3 um polystyrene, which none of it changes.
 * Models are chosen by name or by the path of a directory.
 
+**Spherical aberration**
+
+* An instrument may have `spherical`, its spherical aberration in wavelengths
+  (the coefficient of pylorenzmie's `Distorted`; default 0).  The Estimator
+  measures the profiles on rings that undo it, with the networks as they are,
+  and the fits use the same coefficient.  Needs the `fit` extra.
+
 **Saturation and the quality of a particle**
 
 * `CATCHapp` leaves the pixels that a camera saturated out of the profiles

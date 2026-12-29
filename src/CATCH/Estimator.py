@@ -22,6 +22,8 @@ decides among the starts.
 
 The networks work in pixels of a reference instrument; the results are
 converted to the instrument of the camera (:mod:`CATCH.lib.instruments`).
+If the instrument has a spherical aberration, the profiles are measured on
+rings that undo it (:mod:`CATCH.lib.aberration`).
 '''
 from __future__ import annotations
 
@@ -34,6 +36,7 @@ import pandas as pd
 import torch
 from numpy.typing import ArrayLike
 
+from CATCH.lib.aberration import aberrated_radii, spherical_of
 from CATCH.lib.instruments import REFERENCE, from_reference, pixel_ratio
 from CATCH.Localizer import (
     default_device, model_directory, normalize, verify_weights)
@@ -52,6 +55,12 @@ COLUMNS = ('z_p', 'a_p', 'n_p', 'misfit', 'snr', 'starts')
 #: and the Lorenz-Mie model of a sphere of millions of wavelengths never
 #: finishes.
 MAXIMUM = dict(z=20000., a=10., n=3.)
+
+#: most times that the profiles are measured again to remove a spherical
+#: aberration
+PASSES = 3
+#: relative change of the heights below which they have settled
+SETTLED = 1e-3
 
 Instrument = Mapping[str, float]
 
@@ -209,8 +218,10 @@ class Estimator:
         x, y : sequence of float
             Centers of the particles [pixels].
         instrument : mapping | None
-            ``wavelength`` and ``magnification`` [um] and ``n_m``.
-            Default: None, the reference instrument.
+            ``wavelength`` and ``magnification`` [um] and ``n_m``, and
+            optionally ``spherical``, the spherical aberration [wavelengths
+            in vacuum], which needs pylorenzmie.  Default: None, the
+            reference instrument.
         nrange : tuple of float | None
             Preferred range of ``n_p`` (a prior for the sample).
             Default: None, the standard range.
@@ -261,6 +272,9 @@ class Estimator:
         with torch.no_grad():
             b, m, c = self.profiler(image, xs, ys, scale)
             z, a, nn, mis = self._candidates(b, m, c)
+            if spherical_of(instrument):
+                b, m, c, z, a, nn, mis = self._without_aberration(
+                    image, xs, ys, instrument, (b, m, c, z, a, nn, mis))
             starts, need = self._rank(mis, z, a, nn, (low, high), explore)
             if need:
                 self._scan(need, starts, (low, high), explore, b, m, c)
@@ -269,6 +283,56 @@ class Estimator:
             b, m, c, [s[0][0] if s else np.nan for s in starts], scale,
             sigma, rings)
         return self._rows(starts, snr, instrument)
+
+    def _without_aberration(self, image: torch.Tensor, x: np.ndarray,
+                            y: np.ndarray, instrument: Instrument,
+                            measured: tuple) -> tuple:
+        '''Profiles as the ideal microscope sees them, and their candidates
+
+        How far the aberration moves a ring depends on the height, so the
+        profiles are measured again at the height of the best candidate
+        until the heights settle, or :data:`PASSES` times.  From the third
+        measurement on, the height is extrapolated (the secant method).
+
+        Parameters
+        ----------
+        image : torch.Tensor
+            The image, on the device.
+        x, y : numpy.ndarray
+            Centers of the particles [pixels of the camera].
+        instrument : mapping
+            With ``spherical``.
+        measured : tuple
+            ``(b, m, c, z, a, n, misfit)`` with the aberration, as from the
+            Profiler and :meth:`_candidates`.
+
+        Returns
+        -------
+        measured : tuple
+            The same, without the aberration.
+        '''
+        scale = pixel_ratio(instrument, self.reference)
+        rows = np.arange(len(x))
+        height = before = found = np.full(len(x), np.nan)
+        for _ in range(PASSES):
+            z, misfit = measured[3], measured[6]
+            best = np.argmin(misfit, axis=1)
+            last, found = found, np.where(np.isfinite(misfit[rows, best]),
+                                          z[rows, best], height)
+            if np.allclose(found, height, rtol=SETTLED, atol=0.,
+                           equal_nan=True):
+                break
+            with np.errstate(invalid='ignore', divide='ignore'):
+                slope = (found - last) / (height - before)
+            # a steeper slope is a jump to another solution
+            slope = np.where(np.abs(slope) < .9, slope, 0.)
+            before, height = height, np.where(
+                np.isfinite(height), height + (found - height) / (1 - slope),
+                found)
+            radii = aberrated_radii(RADII / scale, height / scale, instrument)
+            b, m, c = self.profiler(image, x, y, scale, radii)
+            measured = (b, m, c, *self._candidates(b, m, c))
+        return measured
 
     def _prepare(self, image: np.ndarray | torch.Tensor,
                  saturation: float | np.ndarray | None) -> torch.Tensor:

@@ -47,3 +47,6 @@ Instruments
 .. automodule:: CATCH.lib.instruments
    :members: REFERENCE, pixel_ratio, from_reference, to_reference,
              wavelength_in_medium
+
+.. automodule:: CATCH.lib.aberration
+   :members: spherical_of, aberrated_radii

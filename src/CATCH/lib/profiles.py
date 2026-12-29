@@ -45,6 +45,15 @@ def _sample(flat: torch.Tensor, x: torch.Tensor, y: torch.Tensor,
     return v, ok.to(dx.dtype).mean(2)
 
 
+def _sample_moved(flat: torch.Tensor, x: torch.Tensor, y: torch.Tensor,
+                  r: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor,
+                  height: int, width: int
+                  ) -> tuple[torch.Tensor, torch.Tensor]:
+    '''As _sample, on rings of the radii r, shape (P, NRADII)'''
+    return _sample(flat, x, y, r[:, :, None] * cos, r[:, :, None] * sin,
+                   height, width)
+
+
 class Profiler:
     '''Measures the radial profiles of particles in a frame
 
@@ -66,9 +75,12 @@ class Profiler:
         self.device = torch.device(device)
         self.chunk = int(chunk)
         self.sample = _sample
+        self.sample_moved = _sample_moved
         if compile:
             try:
                 self.sample = torch.compile(_sample, dynamic=False)
+                self.sample_moved = torch.compile(_sample_moved,
+                                                  dynamic=False)
             except Exception as error:  # pragma: no cover
                 warnings.warn(f'torch.compile failed ({error}); the '
                               'profiles are measured uncompiled',
@@ -105,7 +117,8 @@ class Profiler:
         return self._offsets[scale]
 
     def __call__(self, image: torch.Tensor, x: ArrayLike,
-                 y: ArrayLike, scale: float
+                 y: ArrayLike, scale: float,
+                 radii: np.ndarray | None = None
                  ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         '''Profiles of the particles centered at (x, y)
 
@@ -118,6 +131,11 @@ class Profiler:
         scale : float
             Size of a pixel of the camera in pixels of the reference
             (:func:`CATCH.lib.instruments.pixel_ratio`).
+        radii : numpy.ndarray | None, shape (P, NRADII)
+            Radii of the rings of each particle [camera pixels], for an
+            instrument that moves them
+            (:func:`CATCH.lib.aberration.aberrated_radii`).  Default: None,
+            ``RADII / scale`` for all.
 
         Returns
         -------
@@ -128,18 +146,33 @@ class Profiler:
         height, width = image.shape
         flat = image.reshape(-1).to(torch.float32)
         dx, dy, circumference = self.offsets(float(scale))
+        ra = None if radii is None else np.asarray(radii, np.float32)
+        theta = ((torch.arange(ANGLES, device=self.device,
+                               dtype=torch.float32) + .5)
+                 * (2 * np.pi / ANGLES))
+        cos, sin = torch.cos(theta), torch.sin(theta)
+        compiled = (self.sample is not _sample if ra is None
+                    else self.sample_moved is not _sample_moved)
         xa = np.asarray(x, np.float32)
         ya = np.asarray(y, np.float32)
         B, M, C = [], [], []
         for s in range(0, len(xa), self.chunk):
             xs, ys = xa[s:s + self.chunk], ya[s:s + self.chunk]
             n = len(xs)
-            if self.sample is not _sample and n < self.chunk:
-                xs = np.r_[xs, np.repeat(xs[:1], self.chunk - n)]
-                ys = np.r_[ys, np.repeat(ys[:1], self.chunk - n)]
+            row = np.arange(n)
+            if compiled and n < self.chunk:         # pad to the one shape
+                row = np.r_[row, np.zeros(self.chunk - n, int)]
+            xs, ys = xs[row], ys[row]
             tx = torch.as_tensor(xs, device=self.device)
             ty = torch.as_tensor(ys, device=self.device)
-            v, inside = self.sample(flat, tx, ty, dx, dy, height, width)
+            if ra is None:
+                v, inside = self.sample(flat, tx, ty, dx, dy, height, width)
+            else:
+                r = torch.as_tensor(ra[s:s + self.chunk][row],
+                                    device=self.device)
+                circumference = (2 * np.pi * r).clamp(max=ANGLES)
+                v, inside = self.sample_moved(flat, tx, ty, r, cos, sin,
+                                              height, width)
             b = torch.nanmedian(v, dim=2).values[:n]
             c = (inside * circumference)[:n]
             good = c >= MINCOUNT

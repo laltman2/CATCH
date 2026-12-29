@@ -28,7 +28,7 @@ in size and index.
 
 The instrument
 --------------
-A microscope is described by three numbers, given as a mapping to
+A microscope is described by these numbers, given as a mapping to
 :class:`~CATCH.CATCHapp.CATCHapp` or to the Estimator:
 
 ``wavelength``
@@ -38,6 +38,9 @@ A microscope is described by three numbers, given as a mapping to
    the name suggests.
 ``n_m``
    the refractive index of the medium.
+``spherical``
+   the spherical aberration, in wavelengths of the light in vacuum.
+   Optional, and 0 if it is not given (:ref:`units-spherical`).
 
 .. code-block:: python
 
@@ -67,6 +70,39 @@ four places:
   :func:`~CATCH.lib.instruments.from_reference`: ``z_p`` is divided by the
   scale, ``a_p`` is multiplied by the ratio of the wavelengths in the medium,
   and ``n_p`` is multiplied by ``n_m / n_m(reference)``.
+
+.. _units-spherical:
+
+Spherical aberration
+--------------------
+An objective that looks through a coverslip into water has a spherical
+aberration unless its correction collar, if it has one, compensates for it.
+The aberration moves the rings of a hologram, and the networks, which were
+trained on ideal holograms, then report a height, a size and an index that
+are shifted.  If the coefficient of the microscope is known, give it with the
+instrument:
+
+.. code-block:: python
+
+   instrument = dict(wavelength=0.640, magnification=0.1732, n_m=1.332,
+                     spherical=1.0)
+   app = CATCHapp(instrument=instrument)
+
+The Profiler then measures each ring where the aberration has moved it to, so
+that the networks see the profile of an ideal microscope
+(:mod:`CATCH.lib.aberration`).  How far a ring moves depends on the height of
+the particle, so the Estimator measures, estimates and measures again, up to
+three times.  The fits of ``fit=True`` use the same coefficient, and do not
+adjust it.
+
+The coefficient is that of the ``Distorted`` model of pylorenzmie, with its
+sign and unit.  The setting needs pylorenzmie (the ``fit`` extra).  CATCH does
+not measure the coefficient: fit a few well isolated particles with
+pylorenzmie's ``DistortedLorenzMie`` and take one value for the instrument.
+The coefficient changes with the objective and its collar.  The box of a
+particle and its ``snr`` are computed as if there were no aberration, and the
+ONNX file (:doc:`../export`) does not have the correction.
+:ref:`evaluation-spherical` has the errors with and without it.
 
 A worked example
 ----------------
@@ -103,7 +139,8 @@ checked (:doc:`../evaluation`).
 Limits
 ------
 The conversion is exact for the Lorenz-Mie theory of an ideal sphere.  It
-does not describe aberrations, the noise and the response of a camera, or the
+does not describe aberrations (a spherical one can be corrected,
+:ref:`units-spherical`), the noise and the response of a camera, or the
 dispersion of the refractive indexes of the particle and the medium, which
 differ between 447 nm and 640 nm.  A particle may also fall outside the
 sizes and heights that the networks were trained for once it is converted.

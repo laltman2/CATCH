@@ -15,6 +15,8 @@ from typing import Any
 
 import numpy as np
 
+from CATCH.lib.aberration import spherical_of
+
 #: number of pixels in a fit (a random subset of the crop)
 NPIXELS = 4000
 #: the losses of a fit: plain least squares, the robust Cauchy loss, and
@@ -219,8 +221,10 @@ def fit_particle(data: np.ndarray, noise: float,
         the result of the one before, as fractions of half the side of the
         crop.  Default: none
     instrument : mapping | None
-        ``wavelength``, ``magnification`` and ``n_m``.  Default: None,
-        pylorenzmie's default instrument.
+        ``wavelength``, ``magnification`` and ``n_m``, and optionally
+        ``spherical``, a spherical aberration [wavelengths in vacuum] that
+        the fit keeps as it is.  Default: None, pylorenzmie's default
+        instrument.
     limits : mapping | None
         Bounds (see :func:`fit`).  Default: :data:`LIMITS`
     npixels : int | None
@@ -238,9 +242,11 @@ def fit_particle(data: np.ndarray, noise: float,
         see :data:`FIT_FAILURES`).
     '''
     from pylorenzmie.analysis import Hologram
-    from pylorenzmie.theory import LorenzMie, Sphere
+    from pylorenzmie.theory import DistortedLorenzMie, LorenzMie, Sphere
     hologram = Hologram(data)
-    model = LorenzMie()
+    spherical = spherical_of(instrument or {})
+    model = (DistortedLorenzMie(spherical=spherical) if spherical
+             else LorenzMie())
     model.parallel = False          # the jobs run in parallel instead
     if instrument is not None:
         model.instrument.wavelength = instrument['wavelength']
@@ -287,7 +293,8 @@ class Fitter:
     Parameters
     ----------
     instrument : mapping
-        ``wavelength`` and ``magnification`` [um] and ``n_m``.
+        ``wavelength`` and ``magnification`` [um], ``n_m`` and optionally
+        ``spherical`` [wavelengths in vacuum].
     loss : str
         See :func:`fit`.  Default: ``'both'``
     nprocs : int

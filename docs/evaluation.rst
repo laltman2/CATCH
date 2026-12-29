@@ -253,6 +253,40 @@ the scatter: for 3 um silica, a median radius of 1.52, 1.53 and 1.53 um and
 an interquartile range of 0.07, 0.06 and 0.05 um (the nominal radius is
 1.5 um).
 
+.. _evaluation-spherical:
+
+Spherical aberration
+--------------------
+
+The Estimator, at the true centers of 150 simulated spheres (radius 0.4 to
+3 um, height 12 to 70 um, index 1.40 to 1.65, noise 0.05) for an instrument
+with 640 nm and 0.173 um per pixel whose spherical aberration is known.  The
+holograms are those of pylorenzmie's ``Distorted``, whose model the correction
+uses too, so the table does not test that model.  Median errors, without and
+with ``spherical`` in the instrument (:ref:`units-spherical`):
+
+===========  =======  =====  =======  =====  =======  =====
+Aberration   ``z_p``         ``a_p``         ``a_p`` within 3%
+-----------  --------------  --------------  --------------
+..           without  with   without  with   without  with
+===========  =======  =====  =======  =====  =======  =====
+-2           13.8%    0.2%   4.0%     0.8%   42%      88%
+-1           6.8%     0.1%   2.4%     0.7%   59%      97%
+0            0.1%            0.7%            91%
++1           6.5%     0.1%   2.3%     0.8%   56%      89%
++2           11.8%    0.2%   4.8%     1.0%   39%      77%
++3           16.2%    0.9%   5.4%     1.5%   33%      66%
+===========  =======  =====  =======  =====  =======  =====
+
+The correction measures the profiles up to three more times, which on the GPU
+of an Apple M1 Pro took a frame with 25 particles from 145 to 323 ms.
+
+On 12 frames of three videos of 3 um silica spheres in flow, an aberration of
+2 brings the estimates and the fits, which then both have it, closer: the
+median difference of ``a_p`` falls from 8.2% to 3.6%.  It is the fits that
+move, from 1.50 to 1.60 um, while the estimates stay near 1.61 um.  The
+nominal radius is 1.5 um, so which is right is open.
+
 .. _evaluation-onnx:
 
 The ONNX file

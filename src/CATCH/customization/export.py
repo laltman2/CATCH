@@ -29,6 +29,7 @@ import torch.nn.functional as F
 from torch import nn
 
 from CATCH.Estimator import Estimator
+from CATCH.lib.aberration import spherical_of
 from CATCH.lib.instruments import from_reference, pixel_ratio
 from CATCH.lib.networks import (CENTER, RADII, STRIDE, DetectorNet,
                                 ProfileNet, profile_features)
@@ -320,11 +321,16 @@ def export(path: str | Path, shape: tuple[int, int] = (1024, 1280),
         Without the ``onnx`` extra.
     ValueError
         If the pixel of the instrument is outside the range of the models,
-        or if the frame has fewer places for a particle than ``count``.
+        if the instrument has a spherical aberration, which the file cannot
+        correct, or if the frame has fewer places for a particle than
+        ``count``.
     '''
     localizer = Localizer(lmodel, 'cpu')
     estimator = Estimator(emodel, 'cpu', compile=False)
     instrument = dict(instrument or estimator.reference)
+    if spherical_of(instrument):
+        raise ValueError('the file cannot correct a spherical aberration: '
+                         'use CATCHapp')
     ratio = pixel_ratio(instrument, estimator.reference)
     low, high = localizer.scales
     if not low * (1 - TOLERANCE) <= ratio <= high * (1 + TOLERANCE):

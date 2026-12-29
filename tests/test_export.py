@@ -193,6 +193,11 @@ class TestExport(unittest.TestCase):
                        dict(REFERENCE, magnification=magnification),
                        **self.models)
 
+    def test_a_spherical_aberration_is_refused(self) -> None:
+        with self.assertRaisesRegex(ValueError, 'spherical'):
+            export(self.path, SHAPE, dict(REFERENCE, spherical=1.),
+                   **self.models)
+
     def test_a_count_that_is_impossible_is_refused(self) -> None:
         for count in (0, 10**6):
             with self.assertRaisesRegex(ValueError, 'cannot return'):

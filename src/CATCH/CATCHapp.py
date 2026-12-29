@@ -250,7 +250,10 @@ class CATCHapp:
         None, the default model.
     instrument : mapping | None
         ``wavelength`` and ``magnification`` [um] and ``n_m`` of the
-        microscope.  Default: None, the reference instrument
+        microscope, and optionally ``spherical``, its spherical aberration
+        [wavelengths in vacuum; 0 if it is not given], which the estimates
+        and the fits then take into account (needs pylorenzmie).  Default:
+        None, the reference instrument
         (:data:`CATCH.lib.instruments.REFERENCE`).
     device : torch.device | str | None
         Where the networks run.  Default: None, the fastest available.
