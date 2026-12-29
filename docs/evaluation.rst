@@ -294,6 +294,39 @@ median difference of ``a_p`` falls from 8.2% to 3.7%.  It is the fits that
 move, from 1.50 to 1.61 um, while the estimates stay near 1.6 um.  The
 nominal radius is 1.5 um, so which is right is open.
 
+.. _evaluation-calibration:
+
+Measuring the aberration
+------------------------
+
+The calibrator (:doc:`calibration`) on about 8 simulated frames for each of
+two instruments, each frame with 2 to 6 particles (radius of 0.25 to 5 um at
+447 nm, height 5 to 320 um, noise 0.015 to 0.06), whose centers the Localizer
+finds.  The holograms are those of pylorenzmie's ``Distorted``, as above.
+The table has the results with their uncertainties:
+
+=====  ======================  ======================
+True   0.447 um, 0.048 um/px   0.640 um, 0.173 um/px
+=====  ======================  ======================
+-3.4   -3.43 +/- 0.04          -3.45 +/- 0.02
+-1.3   -1.25 +/- 0.06          -1.34 +/- 0.15
+0.3    0.37 +/- 0.14           0.21 +/- 0.07
+0.75   0.65 +/- 0.05           0.70 +/- 0.08
+2.6    2.50 +/- 0.05           2.50 +/- 0.07
+3.2    3.15 +/- 0.10           3.16 +/- 0.22
+=====  ======================  ======================
+
+From a single frame the error is within 0.3 for 76% of 95 frames, and above 1
+for 6%.  With the size of a pixel wrong by -10, -5, 5 and 10%, the result for a
+true value of 2.6 is 2.4, 2.8, 3.0 and 3.2 (6 frames; measured with all the
+rings of the profiles, not only those of the box).
+
+On three videos of 3 um silica spheres in flow (10 frames of each), it finds
+1.7, more than 4 and 3.1.  It reports all three as doubtful, because the misfit
+rises by only about 1% one wavelength from its minimum, against 13 to 44% in
+the simulation.  Negative values are clearly worse in all three.  The
+calibration takes 1.4 s per frame on the GPU of an Apple M1 Pro.
+
 .. _evaluation-onnx:
 
 The ONNX file

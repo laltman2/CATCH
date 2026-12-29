@@ -128,6 +128,11 @@ python -m CATCH.customization.training.estimator runs/estimator --steps 40000
 and `CATCHapp(lmodel='runs/localizer', emodel='runs/estimator')`; see
 [docs/training.rst](docs/training.rst).
 
+## Calibrate the microscope
+`python -m CATCH.customization.calibrate frames/*.png --instrument 0.640 0.173
+1.34` measures the spherical aberration of a microscope from its holograms;
+CATCH then corrects for it.  See [docs/calibration.rst](docs/calibration.rst).
+
 ## Use without PyTorch
 `python -m CATCH.customization.export catch.onnx --shape 1024 1280` writes
 CATCH to one ONNX file that OpenCV 5 can run (`pip install ".[onnx]"`).  It

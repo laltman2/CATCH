@@ -70,9 +70,20 @@ it and, where there is one, what would reopen it. What changed for users is in
   error of 1.8% at a coefficient near 2, against 0.5% with one pass, and does no
   better on its own training examples: the three numbers do not tell when the
   estimate has jumped to another solution.
-- **The coefficient is given, not estimated** (2026-12-28). With a coefficient
-  of 1 or 3 where it is 2, the radius is off by 1.8 to 2.5%, less than with
-  no correction (4.3%).
+- **The coefficient is given to the Estimator, not estimated with each
+  particle** (2026-12-28). With a coefficient of 1 or 3 where it is 2, the
+  radius is off by 1.8 to 2.5%, less than with no correction (4.3%).
+- **A separate step measures the coefficient, from all the particles**
+  (2026-12-29, `customization/calibrate.py`). It belongs to the microscope, and
+  a scan with the Estimator finds it within 0.1 in simulation, so it needs no
+  network of its own.
+- **The calibrator compares all the values on the same recorded rings, within
+  the box of 10 bright rings** (2026-12-29). The misfit that the Estimator
+  reports is measured on rings that move with the value, and on the 3 um flow
+  videos it falls toward -4. With all the rings of the profiles, out to 1280
+  reference pixels, it falls toward +4 on all three; many of those rings are
+  at angles that the objective does not collect. In simulation, neither
+  matters much.
 - **The aberration of the 3 um flow videos is open** (2026-12-28). Fits of 48
   particles with one shared coefficient prefer 2 to 3, by 4 to 5% of the cost
   and for every particle, but then find a radius of 1.60 um or more where

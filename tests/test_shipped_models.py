@@ -5,7 +5,8 @@ the models that CATCH ships, whose hashes ``Localizer`` and ``Estimator``
 verify, and checks that they find and size the particle of the example
 hologram, which a bad or swapped weights file would not.  The numbers are
 those of the shipped models, with tolerances for the platform.  A simulated
-hologram checks that a spherical aberration of the instrument is corrected.
+hologram checks that a spherical aberration of the instrument is corrected,
+and measured.
 '''
 import unittest
 from importlib.util import find_spec
@@ -94,6 +95,23 @@ class TestSphericalAberration(unittest.TestCase):
         self.assertAlmostEqual(aberrated.a_p, 1., delta=.02)
         self.assertGreater(abs(ideal.z_p - 180.), 9.)
         self.assertLess(aberrated.misfit, ideal.misfit / 2)
+
+    def test_the_calibrator_measures_the_aberration(self) -> None:
+        from pylorenzmie.theory import DistortedLorenzMie, Sphere
+
+        from CATCH.customization.calibrate import Calibrator
+        camera = dict(wavelength=0.640, magnification=0.1732, n_m=1.34)
+        model = DistortedLorenzMie(spherical=1.8)
+        model.instrument.properties = camera
+        model.coordinates = model.meshgrid((601, 601))
+        model.particle = [
+            Sphere(x_p=150., y_p=300., z_p=180., a_p=1., n_p=1.45),
+            Sphere(x_p=450., y_p=300., z_p=250., a_p=.7, n_p=1.5)]
+        image = np.asarray(model.hologram()).reshape(601, 601)
+        app = CATCHapp(instrument=camera, device='cpu', compile=False)
+        result = Calibrator(app)(image)
+        self.assertEqual(len(result.particles), 2)
+        self.assertAlmostEqual(result.spherical, 1.8, delta=.25)
 
 
 if __name__ == '__main__':  # pragma: no cover

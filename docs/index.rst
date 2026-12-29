@@ -39,6 +39,7 @@ before relying on them (:doc:`evaluation`).
    quickstart
    architecture/index
    conventions
+   calibration
    training
    export
    evaluation

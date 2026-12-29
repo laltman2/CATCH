@@ -61,6 +61,10 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
 * `networks.HeightNet` and `models/height/default`: a small network that reads
   the height from the aberrated profile, which places those rings.  Trained by
   `python -m CATCH.customization.training.height`.
+* `customization.calibrate`: `Calibrator` and `python -m
+  CATCH.customization.calibrate` measure `spherical` from the particles of
+  some images or videos, with an uncertainty, and say when the result is
+  doubtful.
 
 **Saturation and the quality of a particle**
 

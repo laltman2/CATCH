@@ -195,14 +195,34 @@ class Estimator:
         '''
         if len(z) == 0:
             return np.zeros(0)
-        h = self.radial(z, a, n).to(torch.float32)
         s = self.stride
-        bs, ms, cs = b[:, ::s], m[:, ::s], c[:, ::s]
+        return self.compare(self.radial(z, a, n).to(torch.float32), owner,
+                            b[:, ::s], m[:, ::s], c[:, ::s])
+
+    def compare(self, h: torch.Tensor, owner: np.ndarray, b: torch.Tensor,
+                m: torch.Tensor, c: torch.Tensor) -> np.ndarray:
+        '''Robust misfit of model profiles to measured ones
+
+        Parameters
+        ----------
+        h : torch.Tensor, shape (K, N)
+            Model profiles, one for each candidate.
+        owner : numpy.ndarray
+            For each candidate, the index of its particle.
+        b, m, c : torch.Tensor, shape (P, N)
+            Profiles, masks and counts of the particles, on the rings of
+            ``h``.
+
+        Returns
+        -------
+        misfits : numpy.ndarray
+            As :meth:`misfits`.
+        '''
         scale = torch.clamp(np.sqrt(np.pi / 2) * self.noise
-                            / torch.sqrt(cs.clamp(min=1)), min=self.floor)
+                            / torch.sqrt(c.clamp(min=1)), min=self.floor)
         o = torch.as_tensor(owner, device=self.device)
-        e = torch.log1p(((bs[o] - h) / scale[o]) ** 2) * ms[o]
-        return (e.sum(1) / ms[o].sum(1).clamp(min=1)).cpu().numpy()
+        e = torch.log1p(((b[o] - h) / scale[o]) ** 2) * m[o]
+        return (e.sum(1) / m[o].sum(1).clamp(min=1)).cpu().numpy()
 
     def estimate(self, image: np.ndarray | torch.Tensor,
                  x: ArrayLike, y: ArrayLike,

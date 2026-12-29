@@ -100,10 +100,9 @@ reference, and larger ones are refused.  The fits of ``fit=True`` use the same c
 adjust it.
 
 The coefficient is that of the ``Distorted`` model of pylorenzmie, with its
-sign and unit.  The setting needs pylorenzmie (the ``fit`` extra).  CATCH does
-not measure the coefficient: fit a few well isolated particles with
-pylorenzmie's ``DistortedLorenzMie`` and take one value for the instrument.
-The coefficient changes with the objective and its collar.  The box of a
+sign and unit.  The setting needs pylorenzmie (the ``fit`` extra).
+:doc:`../calibration` measures the coefficient from holograms.  It changes
+with the objective and its collar.  The box of a
 particle and its ``snr`` are computed as if there were no aberration, and the
 ONNX file (:doc:`../export`) does not have the correction.
 :ref:`evaluation-spherical` has the errors with and without it.

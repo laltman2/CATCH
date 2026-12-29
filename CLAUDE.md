@@ -129,6 +129,11 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   `scan.py`, `matching.py`, `cases.py`, `extent.py` (`feature_extent`: the 20th
   zero crossing, about 10 bright rings, of a hologram). Baselines in
   `benchmarks/`.
+- `customization/calibrate.py` — `Calibrator(app)(images)` (`python -m
+  CATCH.customization.calibrate FILES --instrument W M N`): the `spherical` of
+  a microscope from all the particles, by a scan of the Estimator; every value
+  is compared on the same recorded rings (`Estimator.compare`); `problem` says
+  why a result is doubtful.
 - `customization/export.py` — `export(path, shape, instrument, count)` (`python
   -m CATCH.customization.export`, the `onnx` extra): both networks, the peaks,
   a refinement of the centers and the radial profiles as one ONNX graph that
