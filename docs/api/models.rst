@@ -2,7 +2,7 @@ Networks and models
 ===================
 
 .. automodule:: CATCH.lib.networks
-   :members: DetectorNet, ProfileNet, peaks, profile_features,
+   :members: DetectorNet, ProfileNet, HeightNet, peaks, profile_features,
              detector_inputs, STRIDE, NRADII, RADII, NCANDIDATES, CENTER
 
 Profiles

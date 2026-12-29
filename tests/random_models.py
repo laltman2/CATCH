@@ -5,7 +5,7 @@ from pathlib import Path
 
 import torch
 
-from CATCH.lib.networks import DetectorNet, ProfileNet
+from CATCH.lib.networks import DetectorNet, HeightNet, ProfileNet
 
 PACKAGE = Path(__file__).resolve().parent.parent / 'src' / 'CATCH'
 
@@ -14,13 +14,16 @@ def write_models(directory: str | Path, seed: int = 0,
                  **changes) -> tuple[Path, Path]:
     '''Directories of a Localizer and an Estimator with random weights
 
+    The network of the heights is in ``directory / 'height'``.
+
     The configurations are those of the default models, with ``changes``
     (keys of either configuration) applied.
     '''
     torch.manual_seed(seed)
     out = []
     for kind, net in (('localizer', DetectorNet()),
-                      ('estimator', ProfileNet())):
+                      ('estimator', ProfileNet()),
+                      ('height', HeightNet())):
         path = Path(directory) / kind
         path.mkdir(parents=True, exist_ok=True)
         torch.save(net.state_dict(), path / 'weights.pt')

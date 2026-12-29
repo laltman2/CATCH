@@ -59,9 +59,17 @@ it and, where there is one, what would reopen it. What changed for users is in
   the radius (4.3% to 3.1%), probably because the estimate jumps between
   near-degenerate solutions; moving the rings gives 1.0%. Reopen if an
   artifact that does not move the rings has to be corrected.
-- **Three passes, with the height extrapolated** (2026-12-28). They do as well
-  as five plain ones or better. Each pass costs a profile and a check of the
-  candidates.
+- **A network reads the height that places the rings** (2026-12-28). The first
+  version took the height from the Estimator and repeated up to three times.
+  On 100 simulated frames (272 particles), one pass with the network has the
+  radius within 3% for 72, 77, 69 and 61% at -4, -2, 2 and 4, where three
+  passes had 51, 66, 62 and 51%, and the true height 75, 76, 68 and 63%. A
+  frame with 25 particles takes 155 ms, and took 423.
+- **The network does not correct the results** (2026-12-28). One that maps
+  `z_p`, `a_p`, `n_p` and the coefficient to corrected values leaves a radius
+  error of 1.8% at a coefficient near 2, against 0.5% with one pass, and does no
+  better on its own training examples: the three numbers do not tell when the
+  estimate has jumped to another solution.
 - **The coefficient is given, not estimated** (2026-12-28). With a coefficient
   of 1 or 3 where it is 2, the radius is off by 1.8 to 2.5%, less than with
   no correction (4.3%).

@@ -22,8 +22,10 @@ decides among the starts.
 
 The networks work in pixels of a reference instrument; the results are
 converted to the instrument of the camera (:mod:`CATCH.lib.instruments`).
-If the instrument has a spherical aberration, the profiles are measured on
-rings that undo it (:mod:`CATCH.lib.aberration`).
+If the instrument has a spherical aberration, the
+:class:`CATCH.lib.networks.HeightNet` finds the height of each particle from
+its profile, and the profile is measured again on rings that undo the
+aberration at that height (:mod:`CATCH.lib.aberration`).
 '''
 from __future__ import annotations
 
@@ -36,12 +38,14 @@ import pandas as pd
 import torch
 from numpy.typing import ArrayLike
 
-from CATCH.lib.aberration import aberrated_radii, spherical_of
+from CATCH.lib.aberration import (
+    aberrated_radii, reference_spherical, spherical_of)
 from CATCH.lib.instruments import REFERENCE, from_reference, pixel_ratio
 from CATCH.Localizer import (
     default_device, model_directory, normalize, verify_weights)
 from CATCH.lib.lorenzmie import RadialModel
-from CATCH.lib.networks import RADII, ProfileNet, profile_features
+from CATCH.lib.networks import (
+    RADII, HeightNet, ProfileNet, profile_features)
 from CATCH.lib.profiles import Profiler
 
 #: columns of the output
@@ -55,12 +59,6 @@ COLUMNS = ('z_p', 'a_p', 'n_p', 'misfit', 'snr', 'starts')
 #: and the Lorenz-Mie model of a sphere of millions of wavelengths never
 #: finishes.
 MAXIMUM = dict(z=20000., a=10., n=3.)
-
-#: most times that the profiles are measured again to remove a spherical
-#: aberration
-PASSES = 3
-#: relative change of the heights below which they have settled
-SETTLED = 1e-3
 
 Instrument = Mapping[str, float]
 
@@ -120,6 +118,10 @@ class Estimator:
     scales : tuple of float
         Range of the scale (pixel of the camera in reference pixels) that
         the network was trained on.
+    height_model : str | pathlib.Path
+        Name of a model of the package (``models/height/<name>``) or path
+        of a directory: the network that is used for an instrument with
+        spherical aberration, and loaded only then.  Default: ``'default'``
     '''
 
     def __init__(self, model: str | Path | None = None,
@@ -138,6 +140,8 @@ class Estimator:
         self.noise = float(config['noise'])
         self.floor = float(config['floor'])
         self.clearance = float(config['clearance'])
+        self.height_model: str | Path = 'default'
+        self._heights: tuple[HeightNet, float] | None = None
         self.net = ProfileNet().to(self.device).eval()
         verify_weights(path, config)
         state = torch.load(path / 'weights.pt', map_location=self.device,
@@ -256,7 +260,8 @@ class Estimator:
         Raises
         ------
         ValueError
-            If a mask does not have the shape of the image.
+            If a mask does not have the shape of the image, or the
+            spherical aberration is outside the range of the model.
         '''
         instrument = dict(instrument or self.reference)
         scale = pixel_ratio(instrument, self.reference)
@@ -271,10 +276,10 @@ class Estimator:
             nrange[1] / instrument['n_m'] * self.reference['n_m'])
         with torch.no_grad():
             b, m, c = self.profiler(image, xs, ys, scale)
-            z, a, nn, mis = self._candidates(b, m, c)
             if spherical_of(instrument):
-                b, m, c, z, a, nn, mis = self._without_aberration(
-                    image, xs, ys, instrument, (b, m, c, z, a, nn, mis))
+                b, m, c = self.profiler(image, xs, ys, scale,
+                                        self._ideal_radii(b, m, instrument))
+            z, a, nn, mis = self._candidates(b, m, c)
             starts, need = self._rank(mis, z, a, nn, (low, high), explore)
             if need:
                 self._scan(need, starts, (low, high), explore, b, m, c)
@@ -284,55 +289,53 @@ class Estimator:
             sigma, rings)
         return self._rows(starts, snr, instrument)
 
-    def _without_aberration(self, image: torch.Tensor, x: np.ndarray,
-                            y: np.ndarray, instrument: Instrument,
-                            measured: tuple) -> tuple:
-        '''Profiles as the ideal microscope sees them, and their candidates
+    def _height_net(self) -> tuple[HeightNet, float]:
+        '''The network of the heights, loaded when it is first needed, and
+        the largest aberration that it was trained for'''
+        if self._heights is None:
+            path = model_directory('height', self.height_model)
+            config = json.loads((path / 'configuration.json').read_text())
+            verify_weights(path, config)
+            net = HeightNet().to(self.device).eval()
+            net.load_state_dict(torch.load(path / 'weights.pt',
+                                           map_location=self.device,
+                                           weights_only=True))
+            self._heights = net, float(config['spherical'])
+        return self._heights
 
-        How far the aberration moves a ring depends on the height, so the
-        profiles are measured again at the height of the best candidate
-        until the heights settle, or :data:`PASSES` times.  From the third
-        measurement on, the height is extrapolated (the secant method).
+    def _ideal_radii(self, b: torch.Tensor, m: torch.Tensor,
+                     instrument: Instrument) -> np.ndarray:
+        '''Where the rings of the ideal holograms are in the image
+
+        How far the aberration moves a ring depends on the height of the
+        particle, which a network reads from the profile with the
+        aberration.
 
         Parameters
         ----------
-        image : torch.Tensor
-            The image, on the device.
-        x, y : numpy.ndarray
-            Centers of the particles [pixels of the camera].
+        b, m : torch.Tensor
+            Profiles and masks on the usual rings.
         instrument : mapping
             With ``spherical``.
-        measured : tuple
-            ``(b, m, c, z, a, n, misfit)`` with the aberration, as from the
-            Profiler and :meth:`_candidates`.
 
         Returns
         -------
-        measured : tuple
-            The same, without the aberration.
+        radii : numpy.ndarray, shape (P, NRADII)
+            In pixels of the camera.
         '''
+        net, limit = self._height_net()
+        spherical = reference_spherical(instrument, self.reference)
+        if abs(spherical) > limit:
+            raise ValueError(
+                f'a spherical aberration of {spherical_of(instrument):g} '
+                f'wavelengths is outside the range of the model ({limit:g} '
+                f'in a medium of index {self.reference["n_m"]:g})')
+        height = torch.exp(net(
+            profile_features(b, m, self.reference['magnification']),
+            torch.full((len(b),), spherical, device=b.device)))
         scale = pixel_ratio(instrument, self.reference)
-        rows = np.arange(len(x))
-        height = before = found = np.full(len(x), np.nan)
-        for _ in range(PASSES):
-            z, misfit = measured[3], measured[6]
-            best = np.argmin(misfit, axis=1)
-            last, found = found, np.where(np.isfinite(misfit[rows, best]),
-                                          z[rows, best], height)
-            if np.allclose(found, height, rtol=SETTLED, atol=0.,
-                           equal_nan=True):
-                break
-            with np.errstate(invalid='ignore', divide='ignore'):
-                slope = (found - last) / (height - before)
-            # a steeper slope is a jump to another solution
-            slope = np.where(np.abs(slope) < .9, slope, 0.)
-            before, height = height, np.where(
-                np.isfinite(height), height + (found - height) / (1 - slope),
-                found)
-            radii = aberrated_radii(RADII / scale, height / scale, instrument)
-            b, m, c = self.profiler(image, x, y, scale, radii)
-            measured = (b, m, c, *self._candidates(b, m, c))
-        return measured
+        return aberrated_radii(RADII / scale, height.cpu().numpy() / scale,
+                               instrument)
 
     def _prepare(self, image: np.ndarray | torch.Tensor,
                  saturation: float | np.ndarray | None) -> torch.Tensor:

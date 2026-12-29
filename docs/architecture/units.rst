@@ -91,8 +91,12 @@ instrument:
 The Profiler then measures each ring where the aberration has moved it to, so
 that the networks see the profile of an ideal microscope
 (:mod:`CATCH.lib.aberration`).  How far a ring moves depends on the height of
-the particle, so the Estimator measures, estimates and measures again, up to
-three times.  The fits of ``fit=True`` use the same coefficient, and do not
+the particle, which a small network
+(:class:`~CATCH.lib.networks.HeightNet`) reads from the uncorrected profile.
+The network serves every instrument, because the aberration matters only
+through ``spherical * n_m**4`` when lengths are in wavelengths of the medium.
+It was trained for coefficients within 4 of zero in the medium of the
+reference, and larger ones are refused.  The fits of ``fit=True`` use the same coefficient, and do not
 adjust it.
 
 The coefficient is that of the ``Distorted`` model of pylorenzmie, with its

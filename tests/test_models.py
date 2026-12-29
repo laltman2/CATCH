@@ -8,7 +8,7 @@ from pathlib import Path
 
 L = importlib.import_module('CATCH.Localizer')
 ROOT = Path(__file__).resolve().parent.parent / 'src' / 'CATCH'
-KINDS = ('localizer', 'estimator')
+KINDS = ('localizer', 'estimator', 'height')
 
 
 def shipped(kind: str) -> Path:
@@ -40,7 +40,14 @@ class TestVerifiedAtLoad(unittest.TestCase):
         from CATCH.Localizer import Localizer
         self.loaders = dict(localizer=lambda p: Localizer(p, 'cpu'),
                             estimator=lambda p: Estimator(p, 'cpu',
-                                                          compile=False))
+                                                          compile=False),
+                            height=self.load_heights)
+        self.estimator = Estimator(None, 'cpu', compile=False)
+
+    def load_heights(self, path: Path) -> None:
+        self.estimator._heights = None
+        self.estimator.height_model = path
+        self.estimator._height_net()
 
     def copy(self, kind: str, directory: str) -> Path:
         import shutil

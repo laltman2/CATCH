@@ -17,6 +17,8 @@ from collections.abc import Mapping
 import numpy as np
 from numpy.typing import ArrayLike
 
+from CATCH.lib.instruments import REFERENCE
+
 
 def spherical_of(instrument: Mapping[str, float]) -> float:
     '''Spherical aberration of an instrument
@@ -40,6 +42,29 @@ def spherical_of(instrument: Mapping[str, float]) -> float:
     if not np.isfinite(spherical):
         raise ValueError(f'spherical must be finite, not {spherical}')
     return spherical
+
+
+def reference_spherical(instrument: Mapping[str, float],
+                        reference: Mapping[str, float] = REFERENCE) -> float:
+    '''Spherical aberration of an instrument as in the reference's medium
+
+    Two instruments for which ``spherical * n_m**4`` is the same move the
+    rings of the same particle by the same distances, all of them in
+    wavelengths of the medium, so that one network serves both.
+
+    Parameters
+    ----------
+    instrument, reference : mapping
+        ``n_m`` of both, and ``spherical`` of the instrument.  Default of
+        ``reference``: ``REFERENCE``
+
+    Returns
+    -------
+    spherical : float
+        The coefficient in the medium of the reference.
+    '''
+    return (spherical_of(instrument)
+            * (instrument['n_m'] / reference['n_m']) ** 4)
 
 
 def aberrated_radii(radii: ArrayLike, z_p: ArrayLike,

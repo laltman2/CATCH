@@ -49,4 +49,4 @@ Instruments
              wavelength_in_medium
 
 .. automodule:: CATCH.lib.aberration
-   :members: spherical_of, aberrated_radii
+   :members: spherical_of, reference_spherical, aberrated_radii

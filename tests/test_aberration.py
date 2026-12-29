@@ -13,7 +13,7 @@ import torch
 
 import random_models
 from CATCH.lib import aberration, fitter, profiles
-from CATCH.lib.instruments import REFERENCE
+from CATCH.lib.instruments import REFERENCE, pixel_ratio
 from CATCH.lib.networks import RADII
 
 E = importlib.import_module('CATCH.Estimator')
@@ -66,6 +66,21 @@ class TestAberratedRadii(unittest.TestCase):
         np.testing.assert_allclose(moved[0], r)
         self.assertGreater(np.abs(moved[1] - r).max(), 0.1)
 
+    def test_the_coefficient_of_the_reference(self) -> None:
+        '''Two instruments move the rings alike, in wavelengths'''
+        other = dict(wavelength=.7, magnification=.2, n_m=1.5, spherical=1.3)
+        same = dict(REFERENCE,
+                    spherical=aberration.reference_spherical(other))
+        moved = []
+        for instrument in (other, same):
+            pixels = (instrument['wavelength'] / instrument['n_m']
+                      / instrument['magnification'])      # per wavelength
+            moved.append(aberration.aberrated_radii(
+                np.linspace(1., 150., 40) * pixels, [200. * pixels],
+                instrument)[0] / pixels)
+        np.testing.assert_allclose(moved[0], moved[1], rtol=1e-9)
+        self.assertNotAlmostEqual(same['spherical'], 1.3)
+
     def test_the_moved_rings_carry_the_ideal_hologram(self) -> None:
         from pylorenzmie.theory import (
             DistortedLorenzMie, LorenzMie, Sphere)
@@ -112,8 +127,9 @@ class TestEstimates(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.directory = tempfile.mkdtemp()
-        _, epath = random_models.write_models(cls.directory)
-        cls.estimator = E.Estimator(epath, device='cpu', compile=False)
+        _, cls.epath = random_models.write_models(cls.directory)
+        cls.estimator = E.Estimator(cls.epath, device='cpu', compile=False)
+        cls.estimator.height_model = f'{cls.directory}/height'
         cls.image = render(ABERRATED)
 
     @classmethod
@@ -125,30 +141,47 @@ class TestEstimates(unittest.TestCase):
                       for instrument in (CAMERA, dict(CAMERA, spherical=0.)))
         pd.testing.assert_frame_equal(none, zero)
 
-    def test_no_candidate_is_left_as_it_is(self) -> None:
-        def nothing(b, m, c):
-            shape = (len(b), 4)
-            return (*(np.ones(shape) for _ in range(3)),
-                    np.full(shape, np.inf))
+    def test_the_network_is_loaded_only_for_an_aberration(self) -> None:
+        estimator = E.Estimator(self.epath, device='cpu', compile=False)
+        estimator.height_model = 'missing'
+        estimator(self.image, [300.], [300.], CAMERA)
+        with self.assertRaises(FileNotFoundError):
+            estimator(self.image, [300.], [300.], ABERRATED)
 
-        with patch.object(self.estimator, '_candidates',
-                          side_effect=nothing) as candidates:
-            out = self.estimator(self.image, [300.], [300.], ABERRATED)
-        self.assertTrue(np.isnan(out.z_p[0]))
-        self.assertEqual(candidates.call_count, 1)
+    def test_the_height_places_the_rings(self) -> None:
+        '''With the right height, the profile is that of the ideal hologram'''
+        scale = pixel_ratio(CAMERA)
+        height = torch.log(torch.tensor([TRUTH['z_p'] * scale]))
+        seen = []
 
-    def test_the_passes_are_limited(self) -> None:
-        heights = iter(range(1000, 2000, 100))
+        def candidates(b, m, c):
+            seen.append((b, m))
+            shape = (len(b), 1)
+            return tuple(np.ones(shape) for _ in range(4))
 
-        def restless(b, m, c):
-            z = np.full((len(b), 1), float(next(heights)))
-            return z, np.ones_like(z), 1.5 * np.ones_like(z), np.ones_like(z)
+        def found(x, spherical):
+            self.assertAlmostEqual(float(spherical[0]), 2., places=5)
+            return height
 
-        with patch.object(self.estimator, '_candidates',
-                          side_effect=restless) as candidates:
-            self.estimator(self.image, [300.], [300.], ABERRATED,
-                           nrange=(1.4, 1.6))
-        self.assertEqual(candidates.call_count, 1 + E.PASSES)
+        with patch.object(self.estimator, '_candidates', candidates), \
+                patch.object(self.estimator, '_height_net',
+                             return_value=(found, 4.)):
+            for image, instrument in ((self.image, ABERRATED),
+                                      (self.image, CAMERA),
+                                      (render(CAMERA), CAMERA)):
+                self.estimator(image, [300.], [300.], instrument,
+                               nrange=(.5, 1.5))
+        self.assertEqual(len(seen), 3)
+        # rings of several pixels, inside the frame
+        g = ((RADII > 20) & (RADII / scale < 280)
+             & (seen[0][1][0].numpy() > 0))
+        right, wrong, ideal = (b[0].numpy()[g] for b, _ in seen)
+        self.assertLess(np.std(right - ideal), .2 * np.std(wrong - ideal))
+
+    def test_a_large_aberration_is_refused(self) -> None:
+        with self.assertRaisesRegex(ValueError, 'outside the range'):
+            self.estimator(self.image, [300.], [300.],
+                           dict(CAMERA, spherical=-5.))
 
 
 @unittest.skipUnless(HAVE_PYLORENZMIE, 'pylorenzmie is not installed')

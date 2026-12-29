@@ -147,7 +147,7 @@ def model_directory(kind: str, model: str | Path | None) -> Path:
     Parameters
     ----------
     kind : str
-        ``'localizer'`` or ``'estimator'``.
+        ``'localizer'``, ``'estimator'`` or ``'height'``.
     model : str | pathlib.Path | None
         Name of a model of the package, or the path of a directory.
         Default: None, which is ``'default'``.

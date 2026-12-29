@@ -65,6 +65,21 @@ a background of 100, 2.55 times the background; ``--levels LOW HIGH`` draws it
 for each example instead, which makes a model for any exposure (the background
 at 1/HIGH to 1/LOW of the full scale), at a price (:doc:`evaluation`).
 
+The height in an aberrated hologram
+-----------------------------------
+.. code-block:: sh
+
+   python -m CATCH.customization.training.height runs/height --steps 16000
+
+The network that places the rings for an instrument with spherical aberration
+(:ref:`units-spherical`) is trained on the examples of the Estimator, with
+aberrated profiles.  Its `model card
+<https://github.com/laltman2/CATCH/blob/master/src/CATCH/models/height/default/MODEL_CARD.md>`__
+describes the shipped one.  To use another, set
+``app.estimator.height_model = 'runs/height'``.
+
+Using the models
+----------------
 Use the new models with
 ``CATCHapp(lmodel='runs/localizer', emodel='runs/estimator')`` and check
 them with the evaluation harness (:doc:`evaluation`).
@@ -79,3 +94,5 @@ them with the evaluation harness (:doc:`evaluation`).
 .. autofunction:: CATCH.customization.training.localizer.train
 
 .. autofunction:: CATCH.customization.training.estimator.train
+
+.. autofunction:: CATCH.customization.training.height.train

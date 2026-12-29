@@ -56,8 +56,11 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
 
 * An instrument may have `spherical`, its spherical aberration in wavelengths
   (the coefficient of pylorenzmie's `Distorted`; default 0).  The Estimator
-  measures the profiles on rings that undo it, with the networks as they are,
-  and the fits use the same coefficient.  Needs the `fit` extra.
+  measures the profiles on rings that undo it, with its network as it is, and
+  the fits use the same coefficient.  Needs the `fit` extra.
+* `networks.HeightNet` and `models/height/default`: a small network that reads
+  the height from the aberrated profile, which places those rings.  Trained by
+  `python -m CATCH.customization.training.height`.
 
 **Saturation and the quality of a particle**
 

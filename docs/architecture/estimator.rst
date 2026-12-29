@@ -29,8 +29,9 @@ The steps
    pixels marked as saturated are left out, and a ring with fewer than 8
    samples is not measured.  A hologram is symmetric about its center, so
    its profile carries what depends on ``z_p``, ``a_p`` and ``n_p``.  If the
-   instrument has a spherical aberration, the rings are moved to undo it and
-   steps 1 to 3 are repeated (:ref:`units-spherical`).
+   instrument has a spherical aberration, a small network reads the
+   height from the profile, and the profile is measured again on rings that
+   undo the aberration at that height (:ref:`units-spherical`).
 2. **ProfileNet.**  A network (:class:`~CATCH.lib.networks.ProfileNet`)
    reads the profile and proposes 64 candidates for the three properties.
    It is trained so that the candidates spread over the *near-degenerate*

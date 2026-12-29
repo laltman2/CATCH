@@ -89,10 +89,12 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   `instruments.py` (conversion between instruments, `REFERENCE`) and
   `aberration.py` (`aberrated_radii`: the rings moved by an optional
   `spherical` of the instrument, with pylorenzmie's `Distorted`; the
-  Estimator repeats the profile up to `PASSES` times, the fits keep the
-  coefficient, and the ONNX export refuses it). Shapes are
+  Estimator gets the height that places them from `networks.HeightNet`, loaded
+  only then; the fits keep the coefficient, and the ONNX export refuses it).
+  Shapes are
   padded to fixed chunks so compiled kernels are not rebuilt.
-- `models/localizer/`, `models/estimator/` — the trained models:
+- `models/localizer/`, `models/estimator/`, `models/height/` — the trained
+  models:
   `<name>/weights.pt` + `configuration.json` (the default is `default`; it
   records `weights_sha256`, which a test checks, which `training` records for a
   run's weights, and which `Localizer` and `Estimator` verify at load
@@ -107,8 +109,8 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   `python -m` commands.
 - `customization/training/` — `frames.py` (synthetic frames at a per-frame
   pixel scale, log-uniform heights, faint particles, imperfect normalization),
-  `localizer.py` and `estimator.py` (`python -m
-  CATCH.customization.training.localizer|estimator OUT --steps N [--init
+  `localizer.py`, `estimator.py` and `height.py` (`python -m
+  CATCH.customization.training.localizer|estimator|height OUT --steps N [--init
   default]`; write a model directory, resume from `state.pt`, log
   `eval.jsonl`), `synth.py` (`Distribution`, `Renderer`, `sample_particles`,
   `FORBIDDEN_SEEDS`). Set `PYLORENZMIE_BACKEND=torch` to render on a GPU.

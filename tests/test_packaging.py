@@ -75,7 +75,7 @@ class TestPackaging(unittest.TestCase):
     def test_the_model_cards_are_shipped(self) -> None:
         data = self.config['tool']['setuptools']['package-data']['CATCH']
         self.assertIn('models/*/*/MODEL_CARD.md', data)
-        for kind in ('localizer', 'estimator'):
+        for kind in ('localizer', 'estimator', 'height'):
             self.assertTrue(
                 (PACKAGE / 'models' / kind / 'default' / 'MODEL_CARD.md')
                 .is_file())

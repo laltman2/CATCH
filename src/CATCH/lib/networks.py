@@ -359,3 +359,56 @@ class ProfileNet(nn.Module):
         p, _ = self(x)
         center = torch.as_tensor(CENTER, device=p.device, dtype=p.dtype)
         return torch.exp(p / 100 + center)
+
+
+class HeightNet(nn.Module):
+    '''Height of a particle from the profile of an aberrated hologram
+
+    A small 1D convolutional network that reads a radial profile, measured
+    where the rings of the ideal hologram would be, and the spherical
+    aberration of the instrument, and gives ``z_p``: how far the aberration
+    has moved each ring follows from it
+    (:func:`CATCH.lib.aberration.aberrated_radii`).
+    '''
+
+    #: the aberration is divided by this [wavelengths, reference]
+    UNIT = 4.
+
+    def __init__(self) -> None:
+        super().__init__()
+        layers: list[nn.Module] = []
+        c = 5
+        for out in (32, 48, 64, 96, 128):
+            layers += [nn.Conv1d(c, out, 5, stride=2, padding=2),
+                       nn.GroupNorm(8, out), nn.GELU(),
+                       nn.Conv1d(out, out, 3, padding=2, dilation=2),
+                       nn.GELU()]
+            c = out
+        layers += [nn.Conv1d(c, 32, 1), nn.GELU(), nn.Flatten()]
+        self.body = nn.Sequential(*layers)
+        self.head = nn.Sequential(nn.Linear(32 * 20 + 1, 256), nn.GELU(),
+                                  nn.Linear(256, 128), nn.GELU(),
+                                  nn.Linear(128, 1))
+
+    def forward(self, x: torch.Tensor, spherical: torch.Tensor
+                ) -> torch.Tensor:
+        '''Logarithm of ``z_p`` [reference pixels]
+
+        Parameters
+        ----------
+        x : torch.Tensor
+            Features (P, 4, NRADII), from :func:`profile_features`.
+        spherical : torch.Tensor
+            Spherical aberration for each profile, shape (P,), as in the
+            medium of the reference
+            (:func:`CATCH.lib.aberration.reference_spherical`).
+
+        Returns
+        -------
+        height : torch.Tensor
+            Shape (P,).
+        '''
+        s = (spherical / self.UNIT)[:, None]
+        channel = s[:, :, None].expand(-1, 1, x.shape[2])
+        o = self.body(torch.cat([x, channel], 1))
+        return self.head(torch.cat([o, s], 1))[:, 0] + CENTER[0]

@@ -49,4 +49,6 @@ A model is a directory that holds ``weights.pt`` and
 (the threshold of the detections, the guard of the centers, the range of
 scales) and ``models/estimator/<name>`` for the Estimator (the reference
 instrument, the number of starts, the standard range of the index, the
-range of scales).  The training commands write models in this form.
+range of scales), and ``models/height/<name>`` for the network that an
+instrument with spherical aberration needs (the largest aberration).  The
+training commands write models in this form.

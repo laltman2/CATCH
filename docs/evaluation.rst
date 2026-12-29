@@ -270,21 +270,28 @@ Aberration   ``z_p``         ``a_p``         ``a_p`` within 3%
 -----------  --------------  --------------  --------------
 ..           without  with   without  with   without  with
 ===========  =======  =====  =======  =====  =======  =====
--2           13.8%    0.2%   4.0%     0.8%   42%      88%
--1           6.8%     0.1%   2.4%     0.7%   59%      97%
+-2           13.8%    0.1%   4.0%     0.6%   42%      95%
+-1           6.8%     0.1%   2.4%     0.7%   59%      95%
 0            0.1%            0.7%            91%
-+1           6.5%     0.1%   2.3%     0.8%   56%      89%
-+2           11.8%    0.2%   4.8%     1.0%   39%      77%
-+3           16.2%    0.9%   5.4%     1.5%   33%      66%
++1           6.5%     0.1%   2.3%     0.8%   56%      88%
++2           11.8%    0.2%   4.8%     0.8%   39%      85%
++3           16.2%    0.2%   5.4%     1.3%   33%      79%
 ===========  =======  =====  =======  =====  =======  =====
 
-The correction measures the profiles up to three more times, which on the GPU
-of an Apple M1 Pro took a frame with 25 particles from 145 to 323 ms.
+On 100 simulated frames of 1 to 6 particles, those near edges and neighbors
+included (272 particles, radius 0.25 to 5 um, height 5 to 320 um, pixels of 1
+and 2.5 reference pixels), the radius is within 3% for 72, 77, 69 and 61% of
+the particles at aberrations of -4, -2, 2 and 4, against 79% without
+aberration.  If the true heights place the rings, it is 75, 76, 68 and 63%.
+
+The correction measures the profiles once more.  On the GPU of an Apple M1 Pro
+it made no difference that could be measured to the time for a frame with 25
+particles (155 ms, and 171 ms without).
 
 On 12 frames of three videos of 3 um silica spheres in flow, an aberration of
 2 brings the estimates and the fits, which then both have it, closer: the
-median difference of ``a_p`` falls from 8.2% to 3.6%.  It is the fits that
-move, from 1.50 to 1.60 um, while the estimates stay near 1.61 um.  The
+median difference of ``a_p`` falls from 8.2% to 3.7%.  It is the fits that
+move, from 1.50 to 1.61 um, while the estimates stay near 1.6 um.  The
 nominal radius is 1.5 um, so which is right is open.
 
 .. _evaluation-onnx:

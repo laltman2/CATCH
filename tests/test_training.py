@@ -20,6 +20,7 @@ from CATCH.lib.networks import NRADII
 from CATCH.customization.evaluation.sets import SETS
 from CATCH.customization.training import common
 from CATCH.customization.training import estimator as TE
+from CATCH.customization.training import height as TH
 from CATCH.customization.training import localizer as TL
 from CATCH.customization.training.frames import Frames, Ranges
 
@@ -270,6 +271,66 @@ class TestEstimatorTraining(unittest.TestCase):
         from CATCH.lib.networks import ProfileNet
         out = TE.evaluate(ProfileNet(), val, torch.device('cpu'))
         self.assertIn('scale 1, 10-31 um', out)
+
+
+
+@unittest.skipUnless(find_spec('pylorenzmie'), 'pylorenzmie is not installed')
+class TestHeight(unittest.TestCase):
+
+    def library(self, n=4) -> dict:
+        return dict(res=np.zeros((n, NRADII), np.float32),
+                    m=np.ones((n, NRADII), np.float32))
+
+    def test_no_aberration_gives_the_ideal_profile(self) -> None:
+        from CATCH.lib.instruments import REFERENCE
+        from CATCH.lib.lorenzmie import RadialModel
+        from CATCH.lib.networks import RADII
+        z, a, n = (np.array(v) for v in ([800., 2000.], [1., .5],
+                                         [1.5, 1.45]))
+        model = TH.AberratedModel('cpu', 2, compile=False)
+        found = model(z, a, n, np.array([[0., 2.], [0., 2.]]))
+        self.assertEqual(tuple(found.shape), (4, NRADII))
+        ideal = RadialModel(RADII, REFERENCE['wavelength'],
+                            REFERENCE['magnification'], REFERENCE['n_m'],
+                            'cpu', compile=False)(z, a, n)
+        for i in range(2):
+            np.testing.assert_allclose(found[2 * i].numpy(),
+                                       ideal[i].numpy(), atol=.01)
+            self.assertGreater(float((found[2 * i + 1] - ideal[i])
+                                     .abs().max()), .01)
+
+    def test_batches(self) -> None:
+        batches = TH.Batches(self.library(),
+                             TH.AberratedModel('cpu', 2, compile=False), 3)
+        x, s, t = batches(8)
+        self.assertEqual(tuple(x.shape), (8, 4, NRADII))
+        self.assertTrue((s.abs() <= TH.LIMIT).all())
+        # each sphere has SHARED aberrations and one height
+        self.assertEqual(len(torch.unique(t)), 2)
+        self.assertEqual(len(torch.unique(s)), 8)
+
+    def test_train_and_resume(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            for steps in (1, 2):
+                TH.train(d, steps, batch=8, every=1, library_frames=3,
+                         validation_frames=4, shape=(320, 400),
+                         device='cpu')
+            config = json.loads((Path(d) / 'configuration.json').read_text())
+            self.assertEqual(config['spherical'], TH.LIMIT)
+            from CATCH.Localizer import verify_weights
+            verify_weights(d, config)
+            lines = (Path(d) / 'eval.jsonl').read_text().splitlines()
+        self.assertEqual([json.loads(q)['step'] for q in lines], [1, 2])
+
+    def test_evaluate(self) -> None:
+        from CATCH.lib.networks import HeightNet
+        val = dict(self.library(2), z=np.array([500., 3000.]), a=np.ones(2),
+                   n=np.full(2, 1.5), edge=np.full(2, 200.),
+                   neighbor=np.full(2, 300.))
+        out = TH.evaluate(HeightNet(), val,
+                          TH.AberratedModel('cpu', 2, compile=False), 2)
+        self.assertEqual(out['spherical +4, 10-31 um']['n'], 1)
+        self.assertGreater(out['spherical +4, 10-31 um']['median'], 0.)
 
 
 if __name__ == '__main__':  # pragma: no cover
