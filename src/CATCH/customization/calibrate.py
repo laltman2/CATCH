@@ -169,6 +169,9 @@ class Calibrator:
     app : CATCHapp
         Has the models and the instrument (whose own ``spherical``, if any,
         is not used).
+    compile : bool
+        Compile the inner loop of the model with ``torch.compile``, which
+        pays off over several images.  Default: True
 
     Attributes
     ----------
@@ -177,14 +180,15 @@ class Calibrator:
         network of the heights.  Default: 17
     '''
 
-    def __init__(self, app: CATCHapp) -> None:
+    def __init__(self, app: CATCHapp,
+                 compile: bool = True) -> None:  # noqa: A002 (as in torch)
         self.app = app
         self.count = COUNT
         reference = app.estimator.reference
         self.model = RadialModel(MODEL_RADII, reference['wavelength'],
                                  reference['magnification'],
                                  reference['n_m'], app.estimator.device,
-                                 chunk=CHUNK)
+                                 chunk=CHUNK, compile=compile)
 
     @property
     def values(self) -> np.ndarray:
