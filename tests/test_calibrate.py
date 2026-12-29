@@ -2,6 +2,7 @@
 import contextlib
 import importlib
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -93,6 +94,16 @@ class TestResult(CalibratorCase):
         self.assertAlmostEqual(values[-1], 4. * (1.34 / 1.40) ** 4, places=6)
         self.assertAlmostEqual(values[8], 0.)
 
+    def test_a_network_of_a_smaller_range_limits_the_values(self) -> None:
+        path = Path(self.app.estimator.height_model) / 'configuration.json'
+        config = json.loads(path.read_text())
+        path.write_text(json.dumps(dict(config, spherical=2.)))
+        values = self.calibrator.values
+        self.assertAlmostEqual(values[-1], 2., places=6)
+        # a wavelength is not a fraction of the range
+        self.assertAlmostEqual(
+            self.calibrator._rise(.1 * values ** 2, 0.), .1, places=6)
+
     def test_a_clear_minimum(self) -> None:
         own = 1.2 + np.random.default_rng(1).normal(scale=.2, size=(30, 1))
         result = self.result(.1 * (self.calibrator.values - own) ** 2)
@@ -117,7 +128,7 @@ class TestResult(CalibratorCase):
     def test_few_particles_are_doubtful(self) -> None:
         curve = .1 * (self.calibrator.values - 1.) ** 2
         self.assertEqual(self.result(curve[None]).problem,
-                         'only 1 particles')
+                         'only 1 particle')
 
 
 class TestCalibrator(CalibratorCase):
@@ -164,7 +175,20 @@ class TestCalibrator(CalibratorCase):
                 dict(x_p=[150.], y_p=[150.]))), \
                 patch.object(self.app.estimator, 'estimate', nothing):
             result = self.calibrator(np.ones(SHAPE, np.float32))
-        self.assertIn('no particle', result.problem)
+        self.assertIn('none of the 1 particles', result.problem)
+
+    def test_the_noise_is_that_of_the_image(self) -> None:
+        image = 1. + .01 * np.random.default_rng(0).normal(size=SHAPE)
+        for noise, expected in ((None, .01), (.2, .2)):
+            with patch.object(
+                    self.app, 'localizer', lambda *_: pd.DataFrame(
+                        dict(x_p=[150.], y_p=[150.]))), \
+                    patch.object(self.app.estimator, 'estimate',
+                                 return_value=pd.DataFrame(dict(
+                                     snr=[np.nan], starts=[[]]))) as estimate:
+                self.calibrator(image, noise=noise)
+            self.assertAlmostEqual(estimate.call_args.args[7], expected,
+                                   delta=.001)
 
 
 class TestRead(unittest.TestCase):
@@ -180,6 +204,8 @@ class TestRead(unittest.TestCase):
         np.testing.assert_allclose(flatten(frame, 10., background),
                                    [[.5, 1., np.nan, np.nan]])
         np.testing.assert_allclose(flatten(np.full((2, 2), 50.)), 1.)
+        with self.assertRaisesRegex(ValueError, 'the background has the sha'):
+            flatten(frame, 10., background[:, :2])
 
     def test_images(self) -> None:
         gray = np.full((4, 5), 100, np.uint8)

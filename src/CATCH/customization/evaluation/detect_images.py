@@ -41,6 +41,11 @@ def detect(directory: str | Path,
     detections, times : pandas.DataFrame, pandas.DataFrame
         The particles that were found, with the number of the scene, and the
         time that the app took for each scene [seconds].
+
+    Raises
+    ------
+    FileNotFoundError
+        If there is no such image in the directory.
     '''
     rows, times = [], []
     paths = sorted(Path(directory).glob('scene_*.png'))

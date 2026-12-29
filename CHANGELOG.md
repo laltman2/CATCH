@@ -140,14 +140,15 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
   that commit, publish to PyPI with trusted publishing, create the GitHub
   release) and `update-citation.yml`, as in pylorenzmie and QVideo.
 * The shipped models have a model card (`models/<kind>/default/MODEL_CARD.md`:
-  what the model does, its training data, how it was trained (the committed commands reproduce the
-  Estimator: 67.1% lock-on from a run from scratch, 67.8% shipped), its evaluation, and its known
-  limitations), and their configuration records the SHA-256 of the weights
-  (`weights_sha256`; `CATCH.Localizer.weights_digest`), which a training run
-  records for the weights it makes.  `Localizer` and `Estimator` check the
-  weights against the hash when they load (`CATCH.Localizer.verify_weights`)
-  and raise `ValueError` for changed, damaged or mismatched weights; a
-  configuration without a hash is not checked.
+  what the model does, its training data, how it was trained (the committed
+  commands reproduce the Estimator: 67.1% lock-on from a run from scratch,
+  67.8% shipped), its evaluation, and its known limitations), and their
+  configuration records the SHA-256 of the weights (`weights_sha256`;
+  `CATCH.Localizer.weights_digest`), which a training run records for the
+  weights it makes.  `Localizer` and `Estimator` check the weights against the
+  hash when they load (`CATCH.Localizer.verify_weights`) and raise `ValueError`
+  for changed, damaged or mismatched weights; a configuration without a hash is
+  not checked.
 * `py.typed`: the package ships its type annotations (PEP 561).
 * The tutorial notebook (`tutorials/Using_CATCH.ipynb`), written for CATCH 3:
   the pipeline on a real hologram (with a false positive, an imaging
@@ -161,10 +162,10 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
   multiple of pi, which made a fit of such a particle stay where it started.
 
 * The repository is laid out as `lib/` (networks, profiles, the Lorenz-Mie
-  model, the fitter, the choice among fits, instruments), `models/<kind>/<name>`
-  (the trained models) and `customization/` (`training/` and `evaluation/`:
-  what a user does to adapt CATCH to an instrument, not to analyze
-  holograms), with the three classes at the top.  `instruments` and
+  model, the fitter, the choice among fits, instruments),
+  `models/<kind>/<name>` (the trained models) and `customization/` (`training/`
+  and `evaluation/`: what a user does to adapt CATCH to an instrument, not to
+  analyze holograms), with the three classes at the top.  `instruments` and
   `selection` are `CATCH.lib.instruments` and `CATCH.lib.selection`.
 * `z_p` is in pixels of the camera of the given instrument.  `bbox` is sized
   from the estimate.

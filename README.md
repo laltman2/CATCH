@@ -29,10 +29,10 @@ The networks are trained on synthetic holograms and are meant for microscopes
 whose pixel, in wavelengths of the medium, is 1 to 2.5 times the reference
 pixel (0.048 µm at 0.447 µm in water).  They have been tested on simulated
 scenes of the reference instrument and of a few others, and on real frames of
-one microscope (0.120 µm per pixel); for another instrument, check the results
-before relying on them (see the evaluation docs).  A frame takes about 60 ms
-plus 2 to 3 ms for each particle in it (on the GPU of an Apple M1 Pro; a frame
-of 10 particles takes about 80 ms).
+two microscopes (0.120 and 0.173 µm per pixel); for another instrument, check
+the results before relying on them (see the evaluation docs).  A frame takes
+about 60 ms plus 2 to 3 ms for each particle in it (on the GPU of an Apple M1
+Pro; a frame of 10 particles takes about 80 ms).
 
 <img src="docs/images/test_image_crop.png" alt="Hologram of a colloidal sphere" width="200"/>
 
@@ -47,7 +47,8 @@ pip install ".[fit]"      # for the fits (pylorenzmie)
 ```
 
 Other extras: `train` (pylorenzmie, for training and the evaluation
-harness) and `dev` (pytest, coverage and ruff).
+harness), `onnx` (to write CATCH to an ONNX file), `docs` (Sphinx) and `dev`
+(pytest, coverage and ruff).
 
 ## Usage
 The models expect a *normalized* hologram: the recorded image divided by
@@ -130,8 +131,11 @@ and `CATCHapp(lmodel='runs/localizer', emodel='runs/estimator')`; see
 
 ## Calibrate the microscope
 `python -m CATCH.customization.calibrate frames/*.png --instrument 0.640 0.173
-1.34` measures the spherical aberration of a microscope from its holograms;
-CATCH then corrects for it.  See [docs/calibration.rst](docs/calibration.rst).
+1.34` measures the spherical aberration of a microscope from its holograms, and
+says if the result is doubtful.  Give the value to CATCH with the instrument,
+`dict(wavelength=0.640, magnification=0.173, n_m=1.34, spherical=...)`, and it
+corrects its estimates.  Both need the `fit` extra.  See
+[docs/calibration.rst](docs/calibration.rst).
 
 ## Use without PyTorch
 `python -m CATCH.customization.export catch.onnx --shape 1024 1280` writes

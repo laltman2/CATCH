@@ -47,7 +47,8 @@ Which holograms to use
 
 When to trust the result
 ------------------------
-``result.problem`` says why a result is doubtful: too few particles, a minimum
+``result.problem`` says why a result is doubtful: too few particles (those
+that stand too little out of the noise are left out), a minimum
 at the end of the range (then the value is only a bound), or a misfit that
 hardly depends on the aberration.  In the last case, something else, such as
 speckle or errors of the background, is larger than the effect of the

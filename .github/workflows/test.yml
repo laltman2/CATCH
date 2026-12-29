@@ -116,6 +116,7 @@ jobs:
         run: >
           pip install -e ".[dev,train]"
           "numpy==1.26.*" "pandas==2.1.*" "pillow==10.0.*" "torch==2.4.*"
+          "pylorenzmie==3.18.*"
       - run: pip list
       - name: Run tests
         run: python -m pytest --tb=short -q

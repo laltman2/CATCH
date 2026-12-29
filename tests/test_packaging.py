@@ -50,6 +50,9 @@ class TestPackaging(unittest.TestCase):
         self.assertIn(f'--workflow {name.group(1).strip()} ', publish)
         self.assertIn("- 'v*'", publish)
         self.assertIn('id-token: write', publish)
+        # the release on GitHub waits for the upload to PyPI
+        self.assertRegex(publish, r'\n  release:\n(    .*\n)*?'
+                         r'    needs: publish\n')
 
     def test_the_package_is_marked_as_typed(self) -> None:
         '''PEP 561: the marker is there and is shipped with the package.'''
@@ -109,7 +112,11 @@ class TestMinimumVersions(unittest.TestCase):
             self.skipTest('no .github in this tree')
         text = workflow.read_text()
         with open(ROOT / 'pyproject.toml', 'rb') as f:
-            dependencies = tomllib.load(f)['project']['dependencies']
+            project = tomllib.load(f)['project']
+        # and those of the extras that the job installs, but for its tools
+        extras = project['optional-dependencies']
+        dependencies = [*project['dependencies'], *extras['train']]
+        self.assertEqual(extras['fit'], extras['train'])
         for requirement in dependencies:
             match = re.fullmatch(r'([A-Za-z0-9_.-]+)>=([\d.]+)', requirement)
             self.assertIsNotNone(match, f'{requirement}: no lower bound')

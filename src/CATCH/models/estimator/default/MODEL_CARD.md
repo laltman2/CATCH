@@ -84,8 +84,8 @@ silica (nominal 1.5) and 0.48 um for 1 um polystyrene (nominal 0.5).
 * The saturation training used the limit 2.55 only.  For a camera whose
   limit is lower (a brighter background) the starts degrade, from 75% lock-on
   at 2.55 to 65% at 1.6 and 43% at 1.3 in simulation; the fits do not.
-* Only simulated scenes of a few instruments and real frames of one
-  microscope have been tested.  Check the results for another instrument.
+* Only simulated scenes of a few instruments and real frames of two
+  microscopes have been tested.  Check the results for another instrument.
 * Particles within 100 pixels of an edge or 150 pixels of a neighbor, or
   closer than 10 um to the focal plane, are harder.
 * A hologram whose signal-to-noise ratio (`snr`) is below 100 cannot be

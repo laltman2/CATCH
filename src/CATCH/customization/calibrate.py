@@ -30,7 +30,8 @@ import torch
 from PIL import Image, ImageSequence
 
 from CATCH.CATCHapp import (
-    LOW_SNR, CATCHapp, Images, is_one_image, saturation_of, with_invalid)
+    LOW_SNR, NOISE_FLOOR, CATCHapp, Images, is_one_image, noise_of,
+    saturation_of, with_invalid)
 from CATCH.Estimator import ring_radius
 from CATCH.lib.aberration import aberrated_radii, reference_spherical
 from CATCH.lib.instruments import to_reference
@@ -41,7 +42,7 @@ from CATCH.Localizer import normalize
 logger = logging.getLogger(__name__)
 
 #: the largest aberration that is tried, in wavelengths, in the medium of the
-#: reference instrument: the range of the network of the heights
+#: reference instrument, if the network of the heights was trained for it
 LIMIT = 4.
 #: values of the aberration that are tried
 COUNT = 17
@@ -55,7 +56,7 @@ SAMPLES = 400
 #: with fewer particles than this the result is doubtful
 FEWEST = 10
 #: the misfit rises by at least this fraction one wavelength from a clear
-#: minimum (10 to 40% on simulated holograms)
+#: minimum (13 to 47% on simulated holograms)
 RISE = .05
 #: frames whose median is the background of a video
 BACKGROUND = 50
@@ -71,7 +72,7 @@ class Calibration:
     ----------
     spherical : float
         Spherical aberration [wavelengths in vacuum], as in the ``spherical``
-        of an instrument; ``nan`` if no particle was found.  At the end of
+        of an instrument; ``nan`` if no particle can be used.  At the end of
         the range of the values that were tried, it is only a bound.
     uncertainty : float
         Its standard error [wavelengths], from the scatter of the particles.
@@ -193,13 +194,21 @@ class Calibrator:
     @property
     def values(self) -> np.ndarray:
         '''The values of the aberration that are tried [wavelengths]'''
-        unit = reference_spherical(dict(self.app.instrument, spherical=1.),
-                                   self.app.estimator.reference)
+        limit = min(LIMIT, self.app.estimator.max_spherical)
         # inside the limit, whatever the rounding
-        return np.linspace(-LIMIT, LIMIT, self.count) / unit * (1 - 1e-9)
+        return (np.linspace(-limit, limit, self.count) * self._wavelength
+                * (1 - 1e-9))
 
-    def __call__(self, images: Images, saturation: Any = None
-                 ) -> Calibration:
+    @property
+    def _wavelength(self) -> float:
+        '''The aberration of the instrument that is one wavelength in the
+        medium of the reference'''
+        return 1. / reference_spherical(
+            dict(self.app.instrument, spherical=1.),
+            self.app.estimator.reference)
+
+    def __call__(self, images: Images, saturation: Any = None,
+                 noise: float | None = None) -> Calibration:
         '''Measure the aberration
 
         Parameters
@@ -210,10 +219,14 @@ class Calibrator:
             determine the aberration best.
         saturation : float | numpy.ndarray | sequence | None
             As for :meth:`CATCH.CATCHapp.CATCHapp.analyze`.  Default: None
+        noise : float | None
+            Standard deviation of the noise, in units of the background.
+            Default: None, estimated from each image.
 
         Returns
         -------
         calibration : Calibration
+            The aberration, its uncertainty, and any reason to doubt it.
         '''
         if isinstance(images, np.ndarray) and is_one_image(images):
             images = [images]
@@ -223,7 +236,7 @@ class Calibrator:
             image = normalize(raw)
             level = with_invalid(
                 saturation_of(raw, saturation, k, len(images)), raw, image)
-            particles, misfits, estimates = self.scan(image, level)
+            particles, misfits, estimates = self.scan(image, level, noise)
             found.append((particles.assign(framenum=k), estimates))
             curves.append(misfits)
             logger.info('frame %d of %d: %d particles', k + 1, len(images),
@@ -233,10 +246,12 @@ class Calibrator:
             if found else pd.DataFrame(),
             np.concatenate(curves) if curves else np.zeros((0, self.count)),
             np.concatenate([e for _, e in found])
-            if found else np.zeros((0, self.count, 3)))
+            if found else np.zeros((0, self.count, 3)),
+            sum(p.attrs['found'] for p, _ in found))
 
     def scan(self, image: np.ndarray,
-             saturation: float | np.ndarray | None = None
+             saturation: float | np.ndarray | None = None,
+             noise: float | None = None
              ) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
         '''How well each value describes each particle of an image
 
@@ -246,12 +261,17 @@ class Calibrator:
             Normalized hologram.
         saturation : float | numpy.ndarray | None
             See :meth:`CATCH.Estimator.Estimator.estimate`.  Default: None
+        noise : float | None
+            Standard deviation of the noise, in units of the background.
+            Default: None, estimated from the image.
 
         Returns
         -------
         particles : pandas.DataFrame
             ``x_p`` and ``y_p`` of the particles whose holograms stand out
-            of the noise (:data:`CATCH.CATCHapp.LOW_SNR`).
+            of the noise (:data:`CATCH.CATCHapp.LOW_SNR`), and that have an
+            estimate for every value.  ``attrs['found']`` is the number of
+            particles in the image, with the others.
         misfits : numpy.ndarray, shape (P, count)
             Misfit of each for each of :attr:`values`.
         estimates : numpy.ndarray, shape (P, count, 3)
@@ -264,10 +284,14 @@ class Calibrator:
         misfits: np.ndarray = np.full(shape, np.inf)
         estimates: np.ndarray = np.full((*shape, 3), np.nan)
         if len(x) == 0:
-            return pd.DataFrame(dict(x_p=x, y_p=y)), misfits, estimates
+            particles = pd.DataFrame(dict(x_p=x, y_p=y))
+            particles.attrs['found'] = 0
+            return particles, misfits, estimates
+        sigma = (noise if noise is not None
+                 else max(noise_of(image[::8]), NOISE_FLOOR))
         frame = estimator._prepare(image, saturation)
         tables = [estimator(frame, x, y, dict(app.instrument, spherical=v),
-                            rings=app.rings) for v in values]
+                            noise=sigma, rings=app.rings) for v in values]
         snr = np.max([np.nan_to_num(t.snr) for t in tables], axis=0)
         starts = np.array([(i, j, *start) for j, table in enumerate(tables)
                            for i, own in enumerate(table.starts)
@@ -281,8 +305,9 @@ class Calibrator:
             misfits.reshape(-1)[first] = scores[best]
             estimates.reshape(-1, 3)[first] = starts[best, 2:]
         good = (snr >= LOW_SNR) & np.isfinite(misfits).all(axis=1)
-        return (pd.DataFrame(dict(x_p=x[good], y_p=y[good])), misfits[good],
-                estimates[good])
+        particles = pd.DataFrame(dict(x_p=x[good], y_p=y[good]))
+        particles.attrs['found'] = len(x)
+        return particles, misfits[good], estimates[good]
 
     def _misfits(self, frame: torch.Tensor, x: np.ndarray, y: np.ndarray,
                  starts: np.ndarray) -> np.ndarray:
@@ -320,18 +345,21 @@ class Calibrator:
         '''How much the logarithm of the misfit rises one wavelength (in the
         medium of the reference) from its minimum, on the lower side'''
         values = self.values
-        step = values[-1] / LIMIT
+        step = self._wavelength
         sides = [s for s in (spherical - step, spherical + step)
                  if values[0] <= s <= values[-1]]
         return float(np.interp(sides, values, curve).min() - curve.min())
 
     def _result(self, particles: pd.DataFrame, misfits: np.ndarray,
-                estimates: np.ndarray) -> Calibration:
+                estimates: np.ndarray, found: int = 0) -> Calibration:
         '''The aberration that suits all the particles'''
         values, count = self.values, len(particles)
         if count == 0:
             return Calibration(
-                np.nan, np.nan, 'no particle was found',
+                np.nan, np.nan,
+                f'none of the {found} particles that were found can be used: '
+                'their signal-to-noise ratio is low, or they have no estimate'
+                if found else 'no particle was found',
                 pd.DataFrame(dict(spherical=values, misfit=np.nan)),
                 pd.DataFrame(columns=['framenum', 'x_p', 'y_p', 'z_p', 'a_p',
                                       'n_p', 'spherical']))
@@ -343,7 +371,7 @@ class Calibrator:
         uncertainty = float(np.std(samples))
         problems = []
         if count < FEWEST:
-            problems.append(f'only {count} particles')
+            problems.append(f'only {count} particle{"s"[:count > 1]}')
         if spherical in (values[0], values[-1]):
             problems.append('the aberration may be beyond the range of '
                             f'{values[0]:.2f} to {values[-1]:.2f}')
@@ -383,7 +411,15 @@ def flatten(frame: np.ndarray, dark: float = 0.,
         ``(frame - dark) / (background - dark)``, with ``nan`` where the
         background is dark (below 5% of its median) or the frame is
         saturated (255, in a frame of ``uint8``).
+
+    Raises
+    ------
+    ValueError
+        If the background does not have the shape of the frame.
     '''
+    if background is not None and background.shape != frame.shape:
+        raise ValueError(f'the background has the shape {background.shape}, '
+                         f'the frame {frame.shape}')
     light = (np.median(frame) if background is None
              else np.asarray(background, float)) - dark
     light = np.broadcast_to(light, frame.shape)

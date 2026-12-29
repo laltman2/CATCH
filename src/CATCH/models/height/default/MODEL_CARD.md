@@ -58,7 +58,7 @@ Without aberration it is 79%.  `docs/evaluation.rst` has more.
 
 * The aberration is that of the `Distorted` model, in training and in
   evaluation.  No sample of known size has tested it with a real microscope.
-* The coefficient has to be known.
+* The coefficient has to be known; `CATCH.customization.calibrate` measures it.
 * Positive aberrations with a coarse pixel are harder, also with the true
   height: 54% (network) and 61% (true height) at +4 with 2.5 reference pixels.
 

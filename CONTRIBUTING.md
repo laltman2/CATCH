@@ -61,8 +61,8 @@ git tag -a vX.Y.Z -m "CATCH X.Y.Z" && git push origin vX.Y.Z
 ```
 
 The tag builds the package and publishes it to PyPI (`publish.yml`, which
-waits for the Tests workflow on that commit and also creates the GitHub
-release) and updates the version and date in `CITATION.cff`
+waits for the Tests workflow on that commit, and creates the GitHub release
+after the upload) and updates the version and date in `CITATION.cff`
 (`update-citation.yml`; do not edit them by hand).  A version
 cannot be published twice.  Before the first release, the PyPI project
 `catch-python` needs a trusted publisher (owner `laltman2`, repository

@@ -15,7 +15,7 @@ the profile with a batched GPU Lorenz-Mie model -> ranked starts);
 chooses with `selection.select`. Networks work in pixels of a reference
 instrument (0.447 um, 0.048 um/px, n_m 1.34) and are meant for instruments
 whose pixel is 1-2.5 reference pixels (`lib.instruments.pixel_ratio`; tested on
-simulated scenes of a few instruments and on real frames of one, so the claim
+simulated scenes of a few instruments and on real frames of two, so the claim
 for other instruments is open). Trained on synthetic data.
 
 `pyproject.toml` holds the packaging, ruff, pytest, coverage and pyright

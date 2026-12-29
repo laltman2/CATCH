@@ -96,16 +96,16 @@ the particle, which a small network
 The network serves every instrument, because the aberration matters only
 through ``spherical * n_m**4`` when lengths are in wavelengths of the medium.
 It was trained for coefficients within 4 of zero in the medium of the
-reference, and larger ones are refused.  The fits of ``fit=True`` use the same coefficient, and do not
-adjust it.
+reference, and larger ones are refused.  The fits of ``fit=True`` use the same
+coefficient, and do not adjust it.
 
 The coefficient is that of the ``Distorted`` model of pylorenzmie, with its
 sign and unit.  The setting needs pylorenzmie (the ``fit`` extra).
-:doc:`../calibration` measures the coefficient from holograms.  It changes
-with the objective and its collar.  The box of a
-particle and its ``snr`` are computed as if there were no aberration, and the
-ONNX file (:doc:`../export`) does not have the correction.
-:ref:`evaluation-spherical` has the errors with and without it.
+:doc:`../calibration` measures the coefficient from holograms.  It changes with
+the objective and its collar.  The box of a particle and its ``snr`` are
+computed as if there were no aberration, and the ONNX file (:doc:`../export`)
+does not have the correction. :ref:`evaluation-spherical` has the errors with
+and without it.
 
 A worked example
 ----------------

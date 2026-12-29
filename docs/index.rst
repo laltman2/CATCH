@@ -18,9 +18,9 @@ which is optional and not part of CATCH (:doc:`architecture/index`).  The
 networks are trained on synthetic holograms and are meant for instruments whose
 pixel, in wavelengths of the medium, is 1 to 2.5 times that of the
 reference instrument.  They have been tested on simulated scenes of the
-reference instrument and of a few others, and on real frames of one
-microscope (0.120 um per pixel); for another instrument, check the results
-before relying on them (:doc:`evaluation`).
+reference instrument and of a few others, and on real frames of two
+microscopes (0.120 and 0.173 um per pixel); for another instrument, check the
+results before relying on them (:doc:`evaluation`).
 
 .. code-block:: python
 

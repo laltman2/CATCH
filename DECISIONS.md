@@ -67,9 +67,9 @@ it and, where there is one, what would reopen it. What changed for users is in
   frame with 25 particles takes 155 ms, and took 423.
 - **The network does not correct the results** (2026-12-28). One that maps
   `z_p`, `a_p`, `n_p` and the coefficient to corrected values leaves a radius
-  error of 1.8% at a coefficient near 2, against 0.5% with one pass, and does no
-  better on its own training examples: the three numbers do not tell when the
-  estimate has jumped to another solution.
+  error of 1.8% at a coefficient near 2, against 0.5% with one pass, and does
+  no better on its own training examples: the three numbers do not tell when
+  the estimate has jumped to another solution.
 - **The coefficient is given to the Estimator, not estimated with each
   particle** (2026-12-28). With a coefficient of 1 or 3 where it is 2, the
   radius is off by 1.8 to 2.5%, less than with no correction (4.3%).

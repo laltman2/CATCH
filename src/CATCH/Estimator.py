@@ -259,7 +259,6 @@ class Estimator:
             image, are not used to measure the profiles: a camera that
             saturates records the limit of its range, not the hologram.
             Default: None, every pixel counts.
-
         noise : float | None
             Standard deviation of the noise of the image, in units of the
             background, for ``snr``.  Default: None, the noise of the
@@ -308,6 +307,13 @@ class Estimator:
             b, m, c, [s[0][0] if s else np.nan for s in starts], scale,
             sigma, rings)
         return self._rows(starts, snr, instrument)
+
+    @property
+    def max_spherical(self) -> float:
+        '''The largest spherical aberration, of either sign, that the
+        network of the heights was trained for [wavelengths, in the medium of
+        the reference]'''
+        return self._height_net()[1]
 
     def _height_net(self) -> tuple[HeightNet, float]:
         '''The network of the heights, loaded when it is first needed, and

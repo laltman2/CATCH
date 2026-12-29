@@ -69,8 +69,8 @@ particle that the streaming analysis fitted.
 ## Known limitations
 
 * It cannot tell an imaging artifact from a particle; use `confidence`.
-* Only simulated scenes of a few instruments and real frames of one
-  microscope have been tested.
+* Only simulated scenes of a few instruments and real frames of two
+  microscopes have been tested.
 * Particles far from focus, whose holograms are large and faint, are the
   harder ones, and detections near the edge of a frame are less accurate.
 
