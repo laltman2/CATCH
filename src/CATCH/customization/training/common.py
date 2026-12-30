@@ -1,4 +1,4 @@
-'''What the two training commands have in common
+'''What the training commands have in common
 
 A run writes a model directory (``weights.pt`` and ``configuration.json``), a
 checkpoint (``state.pt``, from which the same command resumes) and the log of
@@ -6,6 +6,7 @@ its evaluations (``eval.jsonl``).
 '''
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 import os
@@ -29,6 +30,63 @@ def show_progress() -> None:
     '''
     logging.basicConfig(level=logging.INFO, format='%(message)s',
                         stream=sys.stdout)
+
+
+def add_training_options(parser: argparse.ArgumentParser, *, steps: int,
+                         batch: int, every: int, seed: int,
+                         lr: float | None, lr_help: str | None = None
+                         ) -> None:
+    '''Add the options that every training command has
+
+    ``out``, ``--steps``, ``--init``, ``--lr``, ``--batch``, ``--every``,
+    ``--scales``, ``--seed`` and ``--device``.  The defaults are those of the
+    network that the command trains.
+
+    Parameters
+    ----------
+    parser : argparse.ArgumentParser
+        The parser.
+    steps : int
+        Default number of steps.
+    batch : int
+        Default number of examples in a step.
+    every : int
+        Default number of steps between evaluations.
+    seed : int
+        Default seed of the examples.
+    lr : float | None
+        Default learning rate; None if it depends on the other options.
+    lr_help : str | None
+        The help of ``--lr``.  Default: None
+    '''
+    parser.add_argument('out', help='directory of the model and the logs')
+    parser.add_argument('--steps', type=int, default=steps)
+    parser.add_argument('--init', default=None,
+                        help='fine-tune these weights (a model or a '
+                        'directory)')
+    parser.add_argument('--lr', type=float, default=lr, help=lr_help)
+    parser.add_argument('--batch', type=int, default=batch)
+    parser.add_argument('--every', type=int, default=every)
+    parser.add_argument('--scales', type=float, nargs=2, default=(1., 2.5))
+    parser.add_argument('--seed', type=int, default=seed)
+    parser.add_argument('--device', default=None)
+
+
+def add_library_options(parser: argparse.ArgumentParser) -> None:
+    '''Add the options of the networks that are trained on profiles
+
+    ``--library-frames``, ``--validation-frames`` and ``--saturated``.
+
+    Parameters
+    ----------
+    parser : argparse.ArgumentParser
+        The parser.
+    '''
+    parser.add_argument('--library-frames', type=int, default=1500)
+    parser.add_argument('--validation-frames', type=int, default=120)
+    parser.add_argument('--saturated', type=float, default=.5,
+                        help='fraction of the examples made as a camera '
+                        'that saturates records them')
 
 
 def restore(net: torch.nn.Module, opt: torch.optim.Optimizer, state: Path,

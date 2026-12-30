@@ -57,7 +57,8 @@ from torch import nn
 
 from CATCH.lib.instruments import REFERENCE
 from CATCH.customization.training.common import (
-    checkpoint, configure, log_evaluation, restore, seal, show_progress)
+    add_library_options, add_training_options, checkpoint, configure,
+    log_evaluation, restore, seal, show_progress)
 from CATCH.Localizer import default_device
 from CATCH.lib.lorenzmie import RadialModel
 from CATCH.lib.networks import CENTER, RADII, ProfileNet, profile_features
@@ -498,21 +499,9 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover
     '''
     parser = argparse.ArgumentParser(
         description=(__doc__ or '').split('\n')[0])
-    parser.add_argument('out', help='directory of the model and the logs')
-    parser.add_argument('--steps', type=int, default=40000)
-    parser.add_argument('--init', default=None,
-                        help='fine-tune these weights (a model or a '
-                        'directory)')
-    parser.add_argument('--lr', type=float, default=1e-3)
-    parser.add_argument('--batch', type=int, default=512)
-    parser.add_argument('--every', type=int, default=3000)
-    parser.add_argument('--scales', type=float, nargs=2, default=(1., 2.5))
-    parser.add_argument('--library-frames', type=int, default=1500)
-    parser.add_argument('--validation-frames', type=int, default=120)
-    parser.add_argument('--seed', type=int, default=21)
-    parser.add_argument('--saturated', type=float, default=0.5,
-                        help='fraction of the examples made as a camera '
-                        'that saturates records them')
+    add_training_options(parser, steps=40000, batch=512, every=3000, seed=21,
+                         lr=1e-3)
+    add_library_options(parser)
     parser.add_argument('--levels', type=float, nargs=2, default=None,
                         metavar=('LOW', 'HIGH'),
                         help='the brightest pixel that the camera records, '
@@ -522,7 +511,6 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover
                         'Default: 2.55 for all, an 8-bit camera with a '
                         'background of 100, which is how the shipped model '
                         'was trained')
-    parser.add_argument('--device', default=None)
     a = parser.parse_args(argv)
     show_progress()
     train(a.out, a.steps, a.init, a.lr, a.batch, a.every, tuple(a.scales),

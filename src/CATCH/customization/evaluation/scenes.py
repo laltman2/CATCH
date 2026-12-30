@@ -1,6 +1,5 @@
 '''Simulated scenes with several particles, and the truth about them'''
-import argparse
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -16,6 +15,11 @@ from CATCH.lib.profiles import CAMERA_LEVEL
 
 #: shape of the image of the camera, in pixels: (rows, columns)
 SHAPE = (1024, 1280)
+#: the help of the ``--instrument`` of the commands that simulate scenes
+INSTRUMENT_HELP = ('the microscope to simulate: the wavelength and the size '
+                   'of a pixel [um], and the index of the medium.  Default: '
+                   'the reference instrument of the networks '
+                   '(0.447 0.048 1.34)')
 
 
 @dataclass(frozen=True, eq=False)
@@ -295,40 +299,3 @@ def make_scenes(nscenes: int = 20,
         scenes.append(Scene(image, describe(particles, shape), noise,
                             index, instrument))
     return scenes
-
-
-def add_instrument_option(parser: argparse.ArgumentParser) -> None:
-    '''Add ``--instrument`` to a command line
-
-    Parameters
-    ----------
-    parser : argparse.ArgumentParser
-        The parser.  The option is read with :func:`instrument_from_option`.
-    '''
-    parser.add_argument('--instrument', type=float, nargs=3, default=None,
-                        metavar=('WAVELENGTH', 'MAGNIFICATION', 'N_M'),
-                        help='the microscope to simulate: the wavelength '
-                        'and the size of a pixel [um], and the index of the '
-                        'medium.  Default: the reference instrument of the '
-                        'networks (0.447 0.048 1.34)')
-
-
-def instrument_from_option(values: Sequence[float] | None
-                           ) -> dict[str, float] | None:
-    '''The instrument that ``--instrument`` gave
-
-    Parameters
-    ----------
-    values : sequence of float | None
-        ``args.instrument``.
-
-    Returns
-    -------
-    instrument : dict | None
-        ``wavelength``, ``magnification`` and ``n_m``, or None for the
-        reference instrument.
-    '''
-    if values is None:
-        return None
-    return dict(zip(('wavelength', 'magnification', 'n_m'),
-                    (float(v) for v in values), strict=True))

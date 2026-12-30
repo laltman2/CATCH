@@ -28,6 +28,8 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+from CATCH.customization.options import (
+    add_instrument_option, instrument_from_option)
 from CATCH.Estimator import Estimator
 from CATCH.lib.aberration import spherical_of
 from CATCH.lib.instruments import from_reference, pixel_ratio
@@ -377,22 +379,16 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('out', help='the ONNX file to write')
     parser.add_argument('--shape', type=int, nargs=2, default=(1024, 1280),
                         metavar=('ROWS', 'COLUMNS'))
-    parser.add_argument('--instrument', type=float, nargs=3, default=None,
-                        metavar=('WAVELENGTH', 'MAGNIFICATION', 'N_M'),
-                        help='[um], [um per pixel] and the index of the '
-                        'medium (the reference instrument)')
+    add_instrument_option(parser, '[um], [um per pixel] and the index of the '
+                          'medium (the reference instrument)')
     parser.add_argument('--count', type=int, default=COUNT,
                         help='the most particles in a frame')
     parser.add_argument('--lmodel', default=None)
     parser.add_argument('--emodel', default=None)
     a = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format='%(message)s')
-    instrument = None
-    if a.instrument is not None:
-        wavelength, magnification, n_m = a.instrument
-        instrument = dict(wavelength=wavelength, magnification=magnification,
-                          n_m=n_m)
-    export(a.out, tuple(a.shape), instrument, a.count, a.lmodel, a.emodel)
+    export(a.out, tuple(a.shape), instrument_from_option(a.instrument),
+           a.count, a.lmodel, a.emodel)
 
 
 if __name__ == '__main__':

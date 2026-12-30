@@ -8,7 +8,9 @@ of the checkout in version 2) on ``PYTHONPATH``::
     PYTHONPATH=/path/to/src python detect_images.py IMAGES detections.csv
 
 ``IMAGES`` is the directory that ``scene_run --write-images`` wrote.  The file
-that it writes is scored by ``scene_run --pipeline recorded``.
+that it writes is scored by ``scene_run --pipeline recorded``.  The options
+are written here, and not taken from ``CATCH.customization.options``, for the
+same reason.
 '''
 import argparse
 import re
@@ -90,11 +92,19 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover
                         help='the microscope that made the images (see '
                         'scene_run.py).  Default: the reference instrument '
                         'of the networks')
+    parser.add_argument('--spherical', type=float, default=None,
+                        help='the spherical aberration of that microscope '
+                        '[wavelengths], as CATCH.customization.calibrate '
+                        'measures it.  Default: none')
     args = parser.parse_args(argv)
+    if args.spherical is not None and args.instrument is None:
+        parser.error('--spherical needs --instrument')
     instrument: dict[str, float] | None = None
     if args.instrument is not None:
         instrument = dict(zip(('wavelength', 'magnification', 'n_m'),
                               args.instrument, strict=True))
+        if args.spherical is not None:
+            instrument['spherical'] = args.spherical
 
     from CATCH.CATCHapp import CATCHapp
     detections, times = detect(args.images,

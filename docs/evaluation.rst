@@ -382,14 +382,16 @@ itself, so its parent is the directory to put on the path).  ``scene_run
 --write-images`` writes the images of the scenes,
 ``customization/evaluation/detect_images.py`` runs the ``CATCHapp`` found on
 ``PYTHONPATH`` on them and records what it finds, and ``scene_run --pipeline
-recorded --detections`` scores the record against the same truth.  The original
-CATCH (YOLOv5 and the default Estimator) on 200 scenes of 1 to 6 particles has
-a precision of 85% and a recall of 79%, a median error of the center of 1.9
-pixels, and a fit locks on for 15.6% of the particles (19.7% of those that were
-found), with the worst results near an edge and near a neighbor.  The files and
-the procedure are in ``benchmarks/catch-2.0.0/``, with the same measurements on
-the frozen test set (1381 particles): a precision of 85%, a recall of 79%, and
-a fit locks on for 15.0% of the particles.
+recorded --detections`` scores the record against the same truth.  With
+``--instrument``, its ``--spherical`` is the spherical aberration of the
+microscope (:doc:`calibration`), for the versions that correct it.  The
+original CATCH (YOLOv5 and the default Estimator) on 200 scenes of 1 to 6
+particles has a precision of 85% and a recall of 79%, a median error of the
+center of 1.9 pixels, and a fit locks on for 15.6% of the particles (19.7% of
+those that were found), with the worst results near an edge and near a
+neighbor.  The files and the procedure are in ``benchmarks/catch-2.0.0/``, with
+the same measurements on the frozen test set (1381 particles): a precision of
+85%, a recall of 79%, and a fit locks on for 15.0% of the particles.
 
 CATCH 3.0.0, by the same procedure on the frozen test set
 (``benchmarks/catch-3.0.0``): a precision of 98.9%, a recall of

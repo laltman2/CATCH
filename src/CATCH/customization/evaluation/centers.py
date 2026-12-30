@@ -25,7 +25,9 @@ import pandas as pd
 from CATCH.customization.evaluation.matching import match
 from CATCH.customization.evaluation.pipelines import extent
 from CATCH.customization.evaluation.scenes import (
-    Scene, add_instrument_option, instrument_from_option, to_uint8)
+    INSTRUMENT_HELP, Scene, to_uint8)
+from CATCH.customization.options import (
+    add_instrument_option, instrument_from_option)
 
 Localize = Callable[[np.ndarray], pd.DataFrame | None]
 #: bins of the distance from a particle to the nearest edge [pixels]
@@ -136,7 +138,7 @@ def main() -> None:  # pragma: no cover
     parser.add_argument('--set', choices=list(SETS), default='dev',
                         dest='scene_set')
     parser.add_argument('--nscenes', type=int, default=None)
-    add_instrument_option(parser)
+    add_instrument_option(parser, INSTRUMENT_HELP)
     parser.add_argument('--lmodel', default=None,
                         help='name or directory of the Localizer model')
     parser.add_argument('--output', help='write the table to a CSV file')

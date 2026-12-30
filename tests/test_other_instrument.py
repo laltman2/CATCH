@@ -1,5 +1,4 @@
 '''The evaluation harness for an instrument other than the reference'''
-import argparse
 import unittest
 from dataclasses import replace
 from importlib.util import find_spec
@@ -217,22 +216,6 @@ class TestCamera(unittest.TestCase):
         old = scene_run.SceneResults(
             results.particles.drop(columns='saturated'), results.scenes)
         self.assertNotIn('by saturated', scene_run.report(old))
-
-
-class TestCommandLine(unittest.TestCase):
-
-    def test_no_option_is_the_reference_instrument(self) -> None:
-        parser = argparse.ArgumentParser()
-        scenes.add_instrument_option(parser)
-        args = parser.parse_args([])
-        self.assertIsNone(scenes.instrument_from_option(args.instrument))
-
-    def test_the_option_names_the_properties(self) -> None:
-        parser = argparse.ArgumentParser()
-        scenes.add_instrument_option(parser)
-        args = parser.parse_args(['--instrument', '0.532', '0.1', '1.33'])
-        self.assertEqual(scenes.instrument_from_option(args.instrument),
-                         OTHER)
 
 
 if __name__ == '__main__':  # pragma: no cover

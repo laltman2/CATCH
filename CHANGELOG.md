@@ -64,7 +64,7 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
 * `customization.calibrate`: `Calibrator` and `python -m
   CATCH.customization.calibrate` measure `spherical` from the particles of
   some images or videos, with an uncertainty, and say when the result is
-  doubtful.
+  doubtful.  `evaluation/detect_images.py` takes the value as `--spherical`.
 
 **Saturation and the quality of a particle**
 

@@ -32,6 +32,8 @@ from PIL import Image, ImageSequence
 from CATCH.CATCHapp import (
     LOW_SNR, NOISE_FLOOR, CATCHapp, Images, is_one_image, noise_of,
     saturation_of, with_invalid)
+from CATCH.customization.options import (
+    add_instrument_option, instrument_from_option)
 from CATCH.Estimator import ring_radius
 from CATCH.lib.aberration import aberrated_radii, reference_spherical
 from CATCH.lib.instruments import to_reference
@@ -521,10 +523,8 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description=(__doc__ or '').split('\n')[0])
     parser.add_argument('files', nargs='+', help='images and videos')
-    parser.add_argument('--instrument', type=float, nargs=3, required=True,
-                        metavar=('WAVELENGTH', 'MAGNIFICATION', 'N_M'),
-                        help='[um], [um per pixel] and the index of the '
-                        'medium')
+    add_instrument_option(parser, '[um], [um per pixel] and the index of the '
+                          'medium', required=True)
     parser.add_argument('--dark', type=float, default=0.,
                         help='what the camera records without light')
     parser.add_argument('--background', default=None,
@@ -537,9 +537,7 @@ def main(argv: list[str] | None = None) -> None:
     if a.background is not None:
         with Image.open(a.background) as image:
             background = grayscale(image)
-    wavelength, magnification, n_m = a.instrument
-    app = CATCHapp(instrument=dict(wavelength=wavelength,
-                                   magnification=magnification, n_m=n_m))
+    app = CATCHapp(instrument=instrument_from_option(a.instrument))
     result = Calibrator(app)(read(a.files, a.frames, a.dark, background))
     print(result.curve.to_string(index=False, float_format='%.3f'))
     print(result)

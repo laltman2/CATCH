@@ -39,7 +39,8 @@ from torch import nn
 
 from CATCH.customization.evaluation.matching import match
 from CATCH.customization.training.common import (
-    checkpoint, configure, log_evaluation, restore, seal, show_progress)
+    add_training_options, checkpoint, configure, log_evaluation, restore,
+    seal, show_progress)
 from CATCH.Localizer import default_device
 from CATCH.lib.networks import STRIDE, DetectorNet, grid_shape, peaks
 from CATCH.customization.training.frames import Frames, Ranges
@@ -306,20 +307,11 @@ def main(argv: list[str] | None = None) -> None:  # pragma: no cover
     '''
     parser = argparse.ArgumentParser(
         description=(__doc__ or '').split('\n')[0])
-    parser.add_argument('out', help='directory of the model and the logs')
-    parser.add_argument('--steps', type=int, default=20000)
-    parser.add_argument('--init', default=None,
-                        help='fine-tune these weights (a model or a '
-                        'directory)')
-    parser.add_argument('--lr', type=float, default=None,
-                        help='learning rate (1e-3, or 3e-4 with --init)')
-    parser.add_argument('--batch', type=int, default=4)
-    parser.add_argument('--every', type=int, default=1000)
-    parser.add_argument('--scales', type=float, nargs=2, default=(1., 2.5))
+    add_training_options(parser, steps=20000, batch=4, every=1000, seed=7900,
+                         lr=None,
+                         lr_help='learning rate (1e-3, or 3e-4 with --init)')
     parser.add_argument('--shape', type=int, nargs=2, default=(1024, 1280))
-    parser.add_argument('--seed', type=int, default=7900)
     parser.add_argument('--nval', type=int, default=40)
-    parser.add_argument('--device', default=None)
     a = parser.parse_args(argv)
     show_progress()
     train(a.out, a.steps, a.init, a.lr, a.batch, a.every,

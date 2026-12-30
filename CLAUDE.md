@@ -134,6 +134,11 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   a microscope from all the particles, by a scan of the Estimator; every value
   is compared on the same recorded rings (`Estimator.compare`); `problem` says
   why a result is doubtful.
+- `customization/options.py` — the command-line options that mean the same in
+  several commands (`--instrument`); those of the training commands are in
+  `training/common.py`.  `evaluation/detect_images.py` keeps a copy because it
+  runs with older versions of CATCH.  An option that shares only its name stays
+  in its command.
 - `customization/export.py` — `export(path, shape, instrument, count)` (`python
   -m CATCH.customization.export`, the `onnx` extra): both networks, the peaks,
   a refinement of the centers and the radial profiles as one ONNX graph that

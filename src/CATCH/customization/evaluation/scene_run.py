@@ -35,9 +35,11 @@ from CATCH.customization.evaluation.references import (
     NAMES, catch_estimator, pylorenzmie_estimator)
 from CATCH.customization.evaluation.scan import Scan, scan as scan_grid
 from CATCH.customization.evaluation.scenes import (
-    CAMERA_LEVEL, SHAPE, Scene, add_instrument_option,
-    instrument_from_option, make_scenes, record, write_images)
+    CAMERA_LEVEL, INSTRUMENT_HELP, SHAPE, Scene, make_scenes, record,
+    write_images)
 from CATCH.customization.evaluation.sets import SETS
+from CATCH.customization.options import (
+    add_instrument_option, instrument_from_option)
 from CATCH.lib.fitter import crop_square
 
 #: classes of particles to fit, for ``--only``
@@ -786,7 +788,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument('--shape', type=int, nargs=2, default=SHAPE,
                         metavar=('ROWS', 'COLUMNS'))
     parser.add_argument('--noise', type=float, default=0.05)
-    add_instrument_option(parser)
+    add_instrument_option(parser, INSTRUMENT_HELP)
     parser.add_argument('--camera', nargs='?', type=float, const=CAMERA_LEVEL,
                         default=None, metavar='LEVEL',
                         help='record the scenes as a camera does: pixels '
