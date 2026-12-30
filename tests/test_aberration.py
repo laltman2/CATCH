@@ -184,6 +184,47 @@ class TestEstimates(unittest.TestCase):
                            dict(CAMERA, spherical=-5.))
 
 
+class TestInterpolate(unittest.TestCase):
+
+    def test_it_is_exact_for_cubics(self) -> None:
+        def cubic(x: torch.Tensor) -> torch.Tensor:
+            return 1. + x - .3 * x ** 2 + .02 * x ** 3
+        at = torch.tensor([[0., .4, 5.5, 18.7, 19.]], dtype=torch.float64)
+        found = aberration.interpolate(
+            cubic(torch.arange(20., dtype=torch.float64))[None], at)
+        np.testing.assert_allclose(found, cubic(at))
+
+    def test_it_stays_inside_the_samples(self) -> None:
+        found = aberration.interpolate(torch.arange(10.)[None],
+                                       torch.tensor([[-3., 40.]]))
+        np.testing.assert_allclose(found, [[0., 9.]])
+
+
+@unittest.skipUnless(HAVE_PYLORENZMIE, 'pylorenzmie is not installed')
+class TestAberratedModel(unittest.TestCase):
+
+    def test_the_profiles_are_those_of_the_distorted_hologram(self) -> None:
+        from pylorenzmie.theory import DistortedLorenzMie, Sphere
+        z, a, n = (np.array(v) for v in ([800., 2000.], [1., .5],
+                                         [1.5, 1.45]))
+        # a value that two spheres share, and values of one sphere only
+        spherical = np.array([[2., -4.], [4., 2.]])
+        found = aberration.AberratedModel('cpu', 2, compile=False)(
+            z, a, n, spherical)
+        self.assertEqual(tuple(found.shape), (4, len(RADII)))
+        for i, row in enumerate(spherical):
+            for j, value in enumerate(row):
+                model = DistortedLorenzMie(spherical=value)
+                model.instrument.properties = dict(REFERENCE)
+                # the mean over the polarization is at 45 degrees
+                model.coordinates = np.stack([RADII, RADII]) / np.sqrt(2)
+                model.particle = Sphere(x_p=0., y_p=0., z_p=z[i], a_p=a[i],
+                                        n_p=n[i])
+                np.testing.assert_allclose(
+                    found[2 * i + j], np.asarray(model.hologram()).ravel(),
+                    atol=2e-3)
+
+
 @unittest.skipUnless(HAVE_PYLORENZMIE, 'pylorenzmie is not installed')
 class TestFits(unittest.TestCase):
 

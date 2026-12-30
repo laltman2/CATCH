@@ -60,7 +60,7 @@ result by about half a wavelength.  :ref:`evaluation-calibration` has the
 errors on simulated and on recorded holograms.
 
 .. automodule:: CATCH.customization.calibrate
-   :members: Calibrator, read, flatten, grayscale, minimum, interpolate
+   :members: Calibrator, read, flatten, grayscale, minimum
    :special-members: __call__
 
 .. autoclass:: CATCH.customization.calibrate.Calibration

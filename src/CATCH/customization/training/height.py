@@ -10,9 +10,8 @@ coefficient of the aberration, and gives ``z_p``, from which the Estimator
 finds the rings that undo the aberration.  Its examples are made as those of
 the Estimator (:mod:`CATCH.customization.training.estimator`), with the same
 library of what measurement adds to a profile, but the clean profiles are
-those of pylorenzmie's ``Distorted``: the ideal profile, read where the
-aberration takes each ring from.  Each has an aberration drawn uniformly
-within ``LIMIT`` wavelengths of zero.
+those of :class:`CATCH.lib.aberration.AberratedModel`.  Each has an aberration
+drawn uniformly within ``LIMIT`` wavelengths of zero.
 
 ``OUT`` receives ``weights.pt`` and ``configuration.json``, ``library.npz``,
 ``state.pt`` (to resume: run the same command again) and ``eval.jsonl``: on
@@ -37,71 +36,14 @@ from CATCH.customization.training.common import (
 from CATCH.customization.training.estimator import (
     A_P, BANDS, CONTRAST, LIBRARY, N_M, PIXEL, Z_UM, _library, saturate)
 from CATCH.customization.training.frames import Ranges, log_uniform
-from CATCH.lib.aberration import aberrated_radii
-from CATCH.lib.instruments import REFERENCE
-from CATCH.lib.lorenzmie import RadialModel
-from CATCH.lib.networks import RADII, HeightNet, profile_features
+from CATCH.lib.aberration import LIMIT, AberratedModel
+from CATCH.lib.networks import HeightNet, profile_features
 from CATCH.Localizer import default_device
 
 logger = logging.getLogger(__name__)
 
-#: largest aberration of the examples [wavelengths, reference]
-LIMIT = 4.
-#: step [reference pixels] and end of the ideal profiles that are
-#: interpolated: an aberration of ``LIMIT`` brings a ring in from 1,640
-STEP, END = .25, 1700.
 #: aberrations given to each clean particle of a batch
 SHARED = 4
-
-
-class AberratedModel:
-    '''Profiles of spheres as a microscope with spherical aberration has them
-
-    Parameters
-    ----------
-    device : torch.device | str
-        Where the profiles are computed.
-    chunk : int
-        Spheres computed at once.
-    compile : bool
-        See :class:`CATCH.lib.lorenzmie.RadialModel`.  Default: True
-    '''
-
-    def __init__(self, device: torch.device | str, chunk: int,
-                 compile: bool = True) -> None:  # noqa: A002 (as in torch)
-        self.device = torch.device(device)
-        self.ideal = RadialModel(np.arange(0., END, STEP),
-                                 REFERENCE['wavelength'], PIXEL, N_M,
-                                 self.device, chunk=chunk, compile=compile)
-
-    def __call__(self, z: np.ndarray, a: np.ndarray, n: np.ndarray,
-                 spherical: np.ndarray) -> torch.Tensor:
-        '''Profiles of the spheres, for each of their aberrations
-
-        Parameters
-        ----------
-        z, a, n : numpy.ndarray, shape (P,)
-            ``z_p`` [reference pixels], ``a_p`` [um] and ``n_p``.
-        spherical : numpy.ndarray, shape (P, S)
-            Aberrations of each sphere [wavelengths].
-
-        Returns
-        -------
-        profiles : torch.Tensor, shape (P * S, NRADII)
-            The profiles, those of the first sphere first.
-        '''
-        fine = self.ideal(z, a, n).to(torch.float32)
-        # the opposite aberration maps the recorded rings to the ideal ones
-        r = np.stack([aberrated_radii(RADII, [zz],
-                                      dict(REFERENCE, spherical=-float(s)))[0]
-                      for zz, row in zip(z, spherical, strict=True)
-                      for s in row])
-        x = torch.as_tensor(r / STEP, dtype=torch.float32,
-                            device=self.device).clamp(0, fine.shape[1] - 2)
-        i = x.long()
-        f = x - i
-        fine = fine.repeat_interleave(spherical.shape[1], 0)
-        return fine.gather(1, i) * (1 - f) + fine.gather(1, i + 1) * f
 
 
 class Batches:

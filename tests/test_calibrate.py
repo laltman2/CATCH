@@ -19,7 +19,7 @@ from random_models import write_models
 from CATCH import CATCHapp
 from CATCH.customization import calibrate as module
 from CATCH.customization.calibrate import (
-    Calibrator, flatten, interpolate, minimum, read)
+    Calibrator, flatten, minimum, read)
 
 HAVE_PYLORENZMIE = find_spec('pylorenzmie') is not None
 CAMERA: dict[str, Any] = dict(wavelength=0.640, magnification=0.1732, n_m=1.34)
@@ -53,17 +53,6 @@ class TestCurves(unittest.TestCase):
         curve = np.array([2., 1., 1., 1., 2.])
         self.assertTrue(np.isfinite(minimum(np.arange(5.), curve)))
         self.assertEqual(minimum(np.arange(5.), np.zeros(5)), 0.)
-
-    def test_interpolation_is_exact_for_cubics(self) -> None:
-        def cubic(x):
-            return 1. + x - .3 * x ** 2 + .02 * x ** 3
-        at = np.array([[0., .4, 5.5, 18.7, 19.]])
-        found = interpolate(cubic(np.arange(20.))[None], at)
-        np.testing.assert_allclose(found, cubic(at))
-
-    def test_interpolation_stays_inside_the_samples(self) -> None:
-        found = interpolate(np.arange(10.)[None], np.array([[-3., 40.]]))
-        np.testing.assert_allclose(found, [[0., 9.]])
 
 
 class CalibratorCase(unittest.TestCase):

@@ -35,22 +35,15 @@ from CATCH.CATCHapp import (
 from CATCH.customization.options import (
     add_instrument_option, instrument_from_option)
 from CATCH.Estimator import ring_radius
-from CATCH.lib.aberration import aberrated_radii, reference_spherical
+from CATCH.lib.aberration import LIMIT, AberratedModel, reference_spherical
 from CATCH.lib.instruments import to_reference
-from CATCH.lib.lorenzmie import RadialModel
 from CATCH.lib.networks import RADII
 from CATCH.Localizer import normalize
 
 logger = logging.getLogger(__name__)
 
-#: the largest aberration that is tried, in wavelengths, in the medium of the
-#: reference instrument, if the network of the heights was trained for it
-LIMIT = 4.
 #: values of the aberration that are tried
 COUNT = 17
-#: radii of the model [reference pixels]: an aberration of ``LIMIT`` moves a
-#: ring by as much as 360 pixels
-MODEL_RADII = np.arange(0., 1680.)
 #: spheres in a pass of the model: a few hundred starts a frame
 CHUNK = 256
 #: samples of the particles that give the uncertainty
@@ -132,30 +125,6 @@ def minimum(values: np.ndarray, curve: np.ndarray) -> float:
                  * (values[1] - values[0]))
 
 
-def interpolate(samples: np.ndarray, at: np.ndarray) -> np.ndarray:
-    '''Cubic interpolation of rows that are sampled at 0, 1, 2...
-
-    Parameters
-    ----------
-    samples : numpy.ndarray, shape (K, M)
-        One curve in each row.
-    at : numpy.ndarray, shape (K, N)
-        Where to interpolate each row; clipped to the samples.
-
-    Returns
-    -------
-    values : numpy.ndarray, shape (K, N)
-        By the cubic polynomial through the four nearest samples.
-    '''
-    at = np.clip(at, 0, samples.shape[1] - 1)
-    first = np.clip(np.floor(at).astype(int) - 1, 0, samples.shape[1] - 4)
-    t = at - first
-    weights = (-(t - 1) * (t - 2) * (t - 3) / 6, t * (t - 2) * (t - 3) / 2,
-               -t * (t - 1) * (t - 3) / 2, t * (t - 1) * (t - 2) / 6)
-    return np.sum([w * np.take_along_axis(samples, first + k, axis=1)
-                   for k, w in enumerate(weights)], axis=0)
-
-
 class Calibrator:
     '''Measures the spherical aberration of a microscope
 
@@ -187,11 +156,8 @@ class Calibrator:
                  compile: bool = True) -> None:  # noqa: A002 (as in torch)
         self.app = app
         self.count = COUNT
-        reference = app.estimator.reference
-        self.model = RadialModel(MODEL_RADII, reference['wavelength'],
-                                 reference['magnification'],
-                                 reference['n_m'], app.estimator.device,
-                                 chunk=CHUNK, compile=compile)
+        self.model = AberratedModel(app.estimator.device, CHUNK, compile,
+                                    app.estimator.reference)
 
     @property
     def values(self) -> np.ndarray:
@@ -328,19 +294,10 @@ class Calibrator:
                  for i in range(len(x))]
         inside = torch.as_tensor(np.array(reach)[:, None] >= RADII,
                                  device=frame.device)
-        # where the recorded rings are in the ideal holograms: the opposite
-        # coefficient of the one that moves the ideal rings
-        radii = np.empty((len(starts), len(RADII)))
-        for j, value in enumerate(self.values):
-            own = which == j
-            radii[own] = aberrated_radii(
-                RADII / app.scale, starts[own, 2],
-                dict(app.instrument, spherical=-value)) * app.scale
+        spherical = self.values[which] / self._wavelength
         with torch.no_grad():
             b, m, c = estimator.profiler(frame, x, y, app.scale)
-            ideal = self.model(z, a, n).cpu().numpy().astype(float)
-            h = torch.as_tensor(interpolate(ideal, radii),
-                                dtype=torch.float32, device=b.device)
+            h = self.model(z, a, n, spherical[:, None])
             return estimator.compare(h, owner, b, m * inside, c)
 
     def _rise(self, curve: np.ndarray, spherical: float) -> float:

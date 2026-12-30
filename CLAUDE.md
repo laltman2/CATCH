@@ -90,7 +90,9 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   `aberration.py` (`aberrated_radii`: the rings moved by an optional
   `spherical` of the instrument, with pylorenzmie's `Distorted`; the
   Estimator gets the height that places them from `networks.HeightNet`, loaded
-  only then; the fits keep the coefficient, and the ONNX export refuses it).
+  only then; the fits keep the coefficient, and the ONNX export refuses it;
+  `AberratedModel`: the profiles that an aberrated microscope records, for the
+  calibrator and the training of the HeightNet).
   Shapes are
   padded to fixed chunks so compiled kernels are not rebuilt.
 - `models/localizer/`, `models/estimator/`, `models/height/` — the trained
