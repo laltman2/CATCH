@@ -343,6 +343,50 @@ six results are reported as doubtful.
 
 The fits of 50 particles take about 10 s on an Apple M1 Pro with 6 processes.
 
+Videos
+------
+
+``python -m CATCH.customization.evaluation.flows OUT`` simulates videos of
+flows and scores :doc:`video` on them.  Every particle has its own radius (0.3
+to 4 um), index (1.38 to 1.6), height and speed.  The noise is 0.05, and the
+camera has 8 bits, a dark level and an uneven light.  A usual flow has about 8
+particles in an image and moves by up to 100 pixels per frame.
+
+=============  =========================  =========  ======  =========  ======  =======  =====  =====  =====
+Flow           What is different          Particles  Recall  Precision  Pieces  Trusted  Close  Right  Wrong
+=============  =========================  =========  ======  =========  ======  =======  =====  =====  =====
+``usual``      0.447 um, 0.120 um/px      70         98%     100%       1.03    85%      100%   97%    0%
+``fine``       0.048 um/px                69         93%     99%        1.07    67%      92%    76%    6%
+``red``        0.640 um, 0.173 um/px      68         98%     100%       1.03    85%      98%    90%    3%
+``crowded``    25 particles in an image   130        95%     99%        1.07    65%      100%   82%    5%
+``fast``       200 pixels per frame       68         98%     100%       1.00    90%      100%   92%    2%
+``slow``       5 pixels per frame         36         98%     100%       1.00    78%      100%   79%    14%
+``small``      radius 0.2 to 0.6 um       70         90%     99%        1.06    41%      100%   86%    4%
+``aberrated``  aberration of 2, measured  70         98%     99%        1.04    83%      100%   92%    5%
+=============  =========================  =========  ======  =========  ======  =======  =====  =====  =====
+
+*Recall* is that of the particles in each frame, *precision* that of the
+detections, and *pieces* the tracks of a particle.  *Trusted* are the particles
+marked ``ok`` or ``single``; most of the others are faint.  Of the trusted,
+*close* have a radius within 5% and an index within 0.02, near enough for a fit
+of the whole image to finish; *right* are within 1% and 0.003; *wrong* are not
+right by more than three times the stated errors.
+
+The errors that remain are mostly of 1 to 3% in the radius of a small particle
+(0.4 to 1 um) whose rings overlap those of a neighbor, which the analyzer cuts
+out but does not subtract.  In a slow flow the neighbors stay the same, which is
+probably why more frames do not help.  At 0.048 um/px a hologram is as large as the image, and
+nearly all of them overlap.
+
+With 36 to 130 particles in a flow, a share is uncertain by 3 to 8%.  The tables
+are in ``benchmarks/flows-3.1.0``.  The analysis takes 0.2 to 0.5 s per frame
+for these short videos on an Apple M1 Pro, and less for long ones.
+
+.. autoclass:: CATCH.customization.evaluation.flows.Flow
+
+.. automodule:: CATCH.customization.evaluation.flows
+   :members: identify, score
+
 .. _evaluation-onnx:
 
 The ONNX file

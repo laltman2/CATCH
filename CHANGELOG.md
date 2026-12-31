@@ -17,6 +17,7 @@ All notable changes to CATCH are recorded here. The format follows
   the `video` extra, pylorenzmie 4.2 and FFmpeg.  A video of 1146 frames of
   1024 x 1280 pixels with 564 particles takes less than two minutes on an
   Apple M1 Pro.
+* `customization.evaluation.flows` scores it on simulated flows.
 
 ## [3.0.0] - unreleased
 

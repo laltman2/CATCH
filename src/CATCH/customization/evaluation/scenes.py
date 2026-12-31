@@ -2,11 +2,12 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
 from PIL import Image
-from pylorenzmie.theory import LorenzMie, Particle, Sphere
+from pylorenzmie.theory import DistortedLorenzMie, LorenzMie, Particle, Sphere
 
 from CATCH.customization.evaluation.cases import (
     INDEX, INSTRUMENT, RADII, Z_RANGE)
@@ -181,16 +182,20 @@ def render(particles: pd.DataFrame, shape: tuple[int, int], noise: float,
     rng : numpy.random.Generator
         Source of the noise.
     instrument : mapping | None
-        ``wavelength`` and ``magnification`` [um] and ``n_m``.  Default:
-        None, the reference instrument.
+        ``wavelength`` and ``magnification`` [um], ``n_m`` and, if the
+        microscope has one, its ``spherical`` aberration [wavelengths].
+        Default: None, the reference instrument.
 
     Returns
     -------
     image : numpy.ndarray
         The normalized hologram.
     '''
-    model = LorenzMie()
-    model.instrument.properties = dict(instrument or INSTRUMENT)
+    optics = dict(instrument or INSTRUMENT)
+    spherical = optics.pop('spherical', 0.)
+    model: Any = (DistortedLorenzMie(spherical=spherical) if spherical
+                  else LorenzMie())
+    model.instrument.properties = optics
     model.instrument.noise = noise
     model.coordinates = model.meshgrid(shape)
     keys = ['x_p', 'y_p', 'z_p', 'a_p', 'n_p']

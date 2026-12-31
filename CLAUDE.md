@@ -134,8 +134,9 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   the pipeline. `sets.py` defines `dev` and the frozen `test` set (compare
   finished versions only; `sets.verify` is a test). `paired.py`, `centers.py`,
   `scan.py`, `matching.py`, `cases.py`, `extent.py` (`feature_extent`: the 20th
-  zero crossing, about 10 bright rings, of a hologram). Baselines in
-  `benchmarks/`.
+  zero crossing, about 10 bright rings, of a hologram). `flows.py` simulates
+  videos and scores the `FlowAnalyzer` on them (recall, precision, tracks, and
+  whether what it trusts is right). Baselines in `benchmarks/`.
 - `customization/calibrate.py` — `Calibrator(app)(images)` (`python -m
   CATCH.customization.calibrate FILES --instrument W M N`): the `spherical` of
   a microscope from all the particles: each is fitted with its own aberration
