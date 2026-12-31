@@ -22,12 +22,17 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
   with the position of the center inside its cell, polished by the inversion
   symmetry of the hologram within a guard of 1 pixel.  Works on the pixels of
   the camera for pixel sizes of 1 to 2.5 reference pixels and resizes other
-  frames into that range.
+  frames into that range.  Images of one shape go through the detector
+  together, in half precision on a GPU: 20 ms for a frame of 1024 x 1280
+  pixels and not 35 ms, with the same detections.  `Localizer.detect` and
+  `polish` are its two steps, for programs that run them apart.
 * `Estimator`: the radial profile of each hologram (`profiles.Profiler`,
   batched on the GPU), 64 candidates from `networks.ProfileNet`, each checked
   against the profile with a batched Lorenz-Mie model (`lorenzmie`), and the
   ranked starts of a fit, with starts in the standard range of the index or
-  in a prior range (`nrange`).  A frame takes about 60 ms plus 2 to 3 ms for
+  in a prior range (`nrange`).  `Estimator.estimate_profiles` takes profiles
+  that the caller measures, of particles from any number of images.  A frame
+  takes about 60 ms plus 2 to 3 ms for
   each particle in it, on the GPU of an Apple M1 Pro.
 * `CATCHapp(instrument=...)`: results in the units of the microscope;
   `analyze(fit=True)` fits from every start (`fitter`, needs pylorenzmie) and

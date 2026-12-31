@@ -40,6 +40,12 @@ The steps
    it is used only if it lies within the ``guard`` (1 pixel) of the
    detector's center.
 
+Images of the same shape go through steps 1 to 3 together, and on a GPU the
+network runs in half precision, which gives the same detections in half the
+time.  :meth:`~CATCH.Localizer.Localizer.detect` stops after step 3, and
+:func:`~CATCH.Localizer.polish` is step 4 for one particle, so that a program
+that reads a video can polish the centers in other processes.
+
 A heatmap with offsets
 ----------------------
 The DetectorNet follows CenterNet (Zhou, Wang and Krähenbühl, *Objects as

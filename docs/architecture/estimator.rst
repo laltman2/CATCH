@@ -32,6 +32,9 @@ The steps
    instrument has a spherical aberration, a small network reads the
    height from the profile, and the profile is measured again on rings that
    undo the aberration at that height (:ref:`units-spherical`).
+   A program that measures the profiles itself hands them to
+   :meth:`~CATCH.Estimator.Estimator.estimate_profiles`, and the rest is the
+   same.
 2. **ProfileNet.**  A network (:class:`~CATCH.lib.networks.ProfileNet`)
    reads the profile and proposes 64 candidates for the three properties.
    It is trained so that the candidates spread over the *near-degenerate*

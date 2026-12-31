@@ -64,14 +64,19 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
 - `Localizer.py` — `Localizer(model, device)`: `networks.DetectorNet` peaks
   above `threshold`, then `symmetry_center` (masked FFT autocorrelation, 256
   px) kept only within `guard` (1 px) of the detector's center; frames outside
-  the trained `scales` are resized. Also `normalize`, `default_device`,
+  the trained `scales` are resized. Images of one shape are batched, and the
+  network is in half precision on a GPU; `detect` and `polish` are the two steps
+  for programs that run them in different processes. Also `normalize`,
+  `default_device`,
   `model_directory` (a model is a name in `cfg_<kind>/` or a directory path).
 - `Estimator.py` — `Estimator(model, device, compile)`: `profiles.Profiler`
   (polar sampling, nearest pixel, nanmedian) -> `networks.ProfileNet`
   candidates -> `misfits` (robust, every 4th radius, `lorenzmie.RadialModel`)
   -> top 3 + best 2 in the preferred `n_p` range (standard <= 1.8, or a prior
   `nrange`; a scan of `a_p` x `n_p` supplies them if none; `explore` adds
-  distinct-`a_p` starts). Outputs in the camera's units via
+  distinct-`a_p` starts). `estimate_profiles(measure, count, ...)` does the same
+  with profiles that the caller measures on the radii it is asked for. Outputs
+  in the camera's units via
   `instruments.from_reference`.
 - `lib/` — the internals: `networks.py` (both networks), `profiles.py`,
   `resample.py` (`resize`: `cv2.resize` `INTER_AREA` and `INTER_CUBIC` in

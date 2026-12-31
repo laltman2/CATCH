@@ -30,7 +30,7 @@ aberration at that height (:mod:`CATCH.lib.aberration`).
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 import numpy as np
@@ -61,6 +61,9 @@ COLUMNS = ('z_p', 'a_p', 'n_p', 'misfit', 'snr', 'starts')
 MAXIMUM = dict(z=20000., a=10., n=3.)
 
 Instrument = Mapping[str, float]
+#: from the radii of the rings of each particle [camera pixels], shape
+#: (P, NRADII), to its profile, mask and count of pixels, of that shape
+Measure = Callable[[np.ndarray], tuple[ArrayLike, ArrayLike, ArrayLike]]
 
 
 def ring_radius(z_p: float, scale: float, rings: int = 10,
@@ -289,15 +292,81 @@ class Estimator:
         if len(xs) == 0:
             return pd.DataFrame(columns=list(COLUMNS))
         image = self._prepare(image, saturation)
-        low, high = self.standard if nrange is None else (
-            # from the medium of the sample to that of the reference
-            nrange[0] / instrument['n_m'] * self.reference['n_m'],
-            nrange[1] / instrument['n_m'] * self.reference['n_m'])
         with torch.no_grad():
             b, m, c = self.profiler(image, xs, ys, scale)
             if spherical_of(instrument):
                 b, m, c = self.profiler(image, xs, ys, scale,
                                         self._ideal_radii(b, m, instrument))
+        return self._estimate(b, m, c, instrument, nrange, explore, noise,
+                              rings)
+
+    def estimate_profiles(self, measure: Measure, count: int,
+                          instrument: Instrument | None = None,
+                          nrange: tuple[float, float] | None = None,
+                          explore: int = 0,
+                          noise: float | None = None,
+                          rings: int = 10) -> pd.DataFrame:
+        '''Starts of fits from profiles that the caller measures
+
+        For a program that has the radial profiles already, or measures them
+        in its own way, such as one that averages all the pixels of each ring
+        and leaves out those of the neighbors.  The particles may come from
+        any number of images.
+
+        Parameters
+        ----------
+        measure : callable
+            ``measure(radii)`` returns the profile, the mask and the number
+            of pixels of each ring, for the radii [pixels of the camera] of
+            the rings of each particle.  All of them have the shape
+            ``(count, NRADII)``.  The profile is 1 and the mask 0 where a
+            ring is not measured.  It is called once, and again with the
+            rings of an ideal instrument if the instrument has a spherical
+            aberration.
+        count : int
+            Number of particles.
+        instrument, nrange, explore, noise, rings
+            As for :meth:`estimate`.
+
+        Returns
+        -------
+        estimates : pandas.DataFrame
+            As :meth:`estimate`.
+
+        Raises
+        ------
+        ValueError
+            If the spherical aberration is outside the range of the model.
+        '''
+        if count == 0:
+            return pd.DataFrame(columns=list(COLUMNS))
+        instrument = dict(instrument or self.reference)
+
+        def measured(radii: np.ndarray) -> list[torch.Tensor]:
+            return [torch.as_tensor(np.asarray(v, np.float32),
+                                    device=self.device)
+                    for v in measure(radii)]
+
+        scale = pixel_ratio(instrument, self.reference)
+        with torch.no_grad():
+            b, m, c = measured(np.tile(RADII / scale, (count, 1)))
+            if spherical_of(instrument):
+                b, m, c = measured(self._ideal_radii(b, m, instrument))
+        return self._estimate(b, m, c, instrument, nrange, explore, noise,
+                              rings)
+
+    def _estimate(self, b: torch.Tensor, m: torch.Tensor, c: torch.Tensor,
+                  instrument: Instrument,
+                  nrange: tuple[float, float] | None, explore: int,
+                  noise: float | None, rings: int) -> pd.DataFrame:
+        '''The estimates from the profiles on the rings of an ideal
+        instrument'''
+        scale = pixel_ratio(instrument, self.reference)
+        low, high = self.standard if nrange is None else (
+            # from the medium of the sample to that of the reference
+            nrange[0] / instrument['n_m'] * self.reference['n_m'],
+            nrange[1] / instrument['n_m'] * self.reference['n_m'])
+        with torch.no_grad():
             z, a, nn, mis = self._candidates(b, m, c)
             starts, need = self._rank(mis, z, a, nn, (low, high), explore)
             if need:

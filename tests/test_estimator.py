@@ -137,6 +137,32 @@ class TestEstimator(unittest.TestCase):
             out = self.estimator(image, [240.], [240.], nrange=(1.0, 1.3))
         self.assertEqual(len(out.starts[0]), 3)
 
+    def test_profiles_that_the_caller_measures(self) -> None:
+        instrument = dict(REFERENCE, magnification=0.12)
+        scale = pixel_ratio(instrument)
+        yy, xx = np.mgrid[:SHAPE[0], :SHAPE[1]]
+        r = np.hypot(xx - 240., yy - 200.)
+        image = (1. + .3 * np.cos(r ** 2 / 90.) * np.exp(-r / 60.)
+                 ).astype(np.float32)
+        profiler = self.estimator.profiler
+        seen = []
+
+        def measure(radii):
+            seen.append(radii)
+            return [v.numpy() for v in profiler(
+                torch.from_numpy(image), [240., 200.], [200., 250.], scale,
+                radii)]
+
+        out = self.estimator.estimate_profiles(measure, 2, instrument)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0].shape, (2, len(E.RADII)))
+        expected = self.estimator(image, [240., 200.], [200., 250.],
+                                  instrument)
+        pd.testing.assert_frame_equal(out, expected, rtol=1e-3)
+        none = self.estimator.estimate_profiles(measure, 0)
+        self.assertEqual((len(none), list(none.columns), len(seen)),
+                         (0, list(E.COLUMNS), 1))
+
     def test_the_signal_to_noise_ratio(self) -> None:
         from CATCH.lib.networks import RADII
         n = len(RADII)

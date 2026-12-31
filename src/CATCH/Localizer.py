@@ -7,6 +7,11 @@ hologram (the peak of its masked autocorrelation in a window of 256
 pixels), which is precise for most particles but strays for the large
 holograms of particles far above the focal plane; the polished center is
 kept only within :attr:`Localizer.guard` of the detector's.
+
+Images of the same shape go through the detector together, and on a GPU it
+runs in half precision, which is about twice as fast.  A program that reads a
+video can take the two steps apart: :meth:`Localizer.detect` keeps the GPU
+busy while other processes polish the centers (:func:`polish`).
 '''
 from __future__ import annotations
 
@@ -32,6 +37,8 @@ NORMALIZED = 0.5
 MEDIAN_SAMPLES = 4096
 #: side of the window of the symmetry [pixels], and the largest shift
 WINDOW, LIMIT = 256, 12
+#: images that go through the detector together
+BATCH = 8
 
 
 def default_device() -> torch.device:
@@ -228,6 +235,32 @@ def symmetry_center(image: np.ndarray, x: float, y: float,
                                       C[row + 1, col])) / 2)
 
 
+def polish(image: np.ndarray, x: float, y: float,
+           guard: float) -> tuple[float, float]:
+    '''Center of symmetry of a hologram, if it is near the detector's center
+
+    Parameters
+    ----------
+    image : numpy.ndarray
+        Normalized hologram, whose pixels are all finite.
+    x, y : float
+        Center from the detector [pixels].
+    guard : float
+        Largest distance between the two centers [pixels]
+        (:attr:`Localizer.guard`).
+
+    Returns
+    -------
+    x, y : float
+        The center of symmetry (:func:`symmetry_center`), or the detector's
+        center if they are farther apart than ``guard`` [pixels].
+    '''
+    fx, fy = symmetry_center(image, float(x), float(y))
+    if np.hypot(fx - x, fy - y) > guard:
+        return float(x), float(y)
+    return fx, fy
+
+
 class Localizer:
     '''Finds the holograms of particles and their centers
 
@@ -268,6 +301,8 @@ class Localizer:
         state = torch.load(path / 'weights.pt', map_location=self.device,
                            weights_only=True)
         self.net.load_state_dict(state)
+        if self.device.type != 'cpu':
+            self.net.half()
 
     @overload
     def __call__(self, images: np.ndarray,
@@ -307,32 +342,82 @@ class Localizer:
             and the center ``x_p``, ``y_p`` [pixels].
         '''
         if isinstance(images, np.ndarray) and images.ndim == 2:
-            return self._one(normalize(images), scale)
-        return [self._one(normalize(image), scale) for image in images]
+            return self._localize([images], scale)[0]
+        return self._localize(list(images), scale)
 
-    def _one(self, image: np.ndarray, scale: float) -> pd.DataFrame:
+    def detect(self, images: Sequence[np.ndarray], scale: float = 1.,
+               batch: int = BATCH) -> list[pd.DataFrame]:
+        '''Where the detector sees particles, before the centers are polished
+
+        Parameters
+        ----------
+        images : sequence of numpy.ndarray
+            Holograms, normalized to a background of 1 or not.
+        scale : float
+            As for :meth:`localize`.  Default: 1
+        batch : int
+            Largest number of images that go through the detector together,
+            if they have the same shape.  Default: 8
+
+        Returns
+        -------
+        features : list[pandas.DataFrame]
+            As :meth:`localize`.  The centers are within a pixel or so;
+            :func:`polish` refines them.
+        '''
+        return self._detect([normalize(image) for image in images],
+                            scale, batch)
+
+    def _localize(self, images: list[np.ndarray],
+                  scale: float) -> list[pd.DataFrame]:
+        '''The particles in each image, with polished centers'''
+        images = [normalize(image) for image in images]
+        found = self._detect(images, scale, BATCH)
+        for image, features in zip(images, found, strict=True):
+            centers = [polish(image, x, y, self.guard)
+                       for x, y in zip(features.x_p, features.y_p,
+                                       strict=True)]
+            if centers:
+                features[['x_p', 'y_p']] = centers
+        return found
+
+    def _detect(self, images: list[np.ndarray], scale: float,
+                batch: int) -> list[pd.DataFrame]:
+        '''As detect, for normalized images'''
+        found: list[pd.DataFrame] = []
+        while len(found) < len(images):
+            first = len(found)
+            shape = images[first].shape
+            last = first + 1
+            while (last < min(first + batch, len(images))
+                   and images[last].shape == shape):
+                last += 1
+            found.extend(self._batch(images[first:last], scale))
+        return found
+
+    def _batch(self, images: list[np.ndarray],
+               scale: float) -> list[pd.DataFrame]:
+        '''The detections in images of the same shape'''
         low, high = self.scales
         # resize into the trained range: a new pixel is ``factor`` pixels
         # of the camera (a scale in reference pixels within the range)
         factor = float(np.clip(scale, low, high)) / scale
-        work = image
         if factor != 1.:
-            h, w = image.shape
+            h, w = images[0].shape
             size = (max(int(round(w / factor)), 32),
                     max(int(round(h / factor)), 32))
-            work = resize(image, size, shrink=factor > 1)
-        t = torch.from_numpy(np.ascontiguousarray(work)).to(self.device)
+            images = [resize(image, size, shrink=factor > 1)
+                      for image in images]
+        stack = torch.from_numpy(np.stack(images)).to(self.device)
         with torch.no_grad():
-            x, y, s = peaks(self.net, t[None], self.count)
-        keep = s[0] >= self.threshold
-        x, y, s = x[0][keep], y[0][keep], s[0][keep]
+            x, y, s = peaks(self.net, stack, self.count)
         if factor != 1.:
             x, y = (x + .5) * factor - .5, (y + .5) * factor - .5
-        rows = []
+        found = []
         for xi, yi, si in zip(x, y, s, strict=True):
-            fx, fy = symmetry_center(image, float(xi), float(yi))
-            if np.hypot(fx - xi, fy - yi) > self.guard:
-                fx, fy = float(xi), float(yi)
-            rows.append(dict(label='hologram', confidence=float(si),
-                             x_p=fx, y_p=fy))
-        return pd.DataFrame(rows, columns=list(COLUMNS))
+            keep = si >= self.threshold
+            features = pd.DataFrame(dict(confidence=si[keep], x_p=xi[keep],
+                                         y_p=yi[keep]), dtype=float)
+            features.insert(0, 'label', 'hologram')
+            found.append(features[list(COLUMNS)])
+        return found

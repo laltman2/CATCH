@@ -1,4 +1,5 @@
 '''The Localizer: detections, the polished centers and their guard'''
+import copy
 import importlib
 import tempfile
 import unittest
@@ -6,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+import torch
 
 import random_models
 
@@ -131,6 +133,41 @@ class TestLocalizer(unittest.TestCase):
         # far from any symmetric pattern, the detector's center is kept
         self.assertEqual((found.x_p[1], found.y_p[1]), (250., 100.))
         self.assertEqual(found.label[0], 'hologram')
+
+    def test_images_of_one_shape_go_together(self) -> None:
+        shapes = [(200, 300)] * 5 + [(210, 300)] + [(200, 300)] * 2
+        images = [np.ones(shape, np.float32) for shape in shapes]
+        seen = []
+
+        def fake(net, images, count):
+            first = 10. * sum(seen)
+            seen.append(len(images))
+            row = first + 10. * np.arange(len(images))[:, None]
+            return row, row + 1., np.full_like(row, 0.9)
+
+        with patch.object(L, 'peaks', side_effect=fake):
+            found = self.localizer.detect(images, batch=3)
+        self.assertEqual(seen, [3, 2, 1, 2])
+        self.assertEqual([f.x_p[0] for f in found],
+                         [10. * i for i in range(8)])      # in order
+        self.assertEqual(self.localizer.detect([]), [])
+
+    def test_a_batch_changes_nothing(self) -> None:
+        images = [rings((256, 288), 128. + 9 * i, 110.) for i in range(3)]
+        for a, b in zip(self.localizer(images), map(self.localizer, images),
+                        strict=True):
+            np.testing.assert_allclose(a[['confidence', 'x_p', 'y_p']],
+                                       b[['confidence', 'x_p', 'y_p']],
+                                       atol=1e-3)
+
+    def test_half_precision(self) -> None:
+        net = copy.deepcopy(self.localizer.net)
+        images = torch.from_numpy(rings((64, 96), 40., 30.)[None])
+        with torch.no_grad():
+            whole, half = net(images), net.half()(images)
+        for a, b in zip(whole, half, strict=True):
+            self.assertEqual(b.dtype, torch.float32)
+            self.assertLess(float(abs(a - b).max()), 0.05)
 
     def test_frames_outside_the_trained_scales_are_resized(self) -> None:
         image = np.ones((200, 300), np.float32)

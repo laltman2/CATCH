@@ -171,7 +171,9 @@ class DetectorNet(nn.Module):
         inputs = F.pad(detector_inputs(images),
                        (0, -width % MULTIPLE, 0, -height % MULTIPLE),
                        mode='replicate')
-        s4 = self.s4(self.stem(inputs))
+        # the distances and contrasts are computed with the precision of the
+        # images, and the convolutions with that of the network
+        s4 = self.s4(self.stem(inputs.to(next(self.parameters()).dtype)))
         s8 = self.s8(s4)
         s16 = self.s16(s8)
         s32 = self.s32(s16)
@@ -179,8 +181,9 @@ class DetectorNet(nn.Module):
         x = self._join(self.up8, x, s8)
         x = self._join(self.up4, x, s4)
         rows, columns = grid_shape((height, width))
-        heat = self.head(x)[:, 0, :rows, :columns]
-        offsets = torch.sigmoid(self.offset(x))[:, :, :rows, :columns]
+        heat = self.head(x)[:, 0, :rows, :columns].to(images.dtype)
+        offsets = self.offset(x)[:, :, :rows, :columns].to(images.dtype)
+        offsets = torch.sigmoid(offsets)
         return heat, offsets
 
 

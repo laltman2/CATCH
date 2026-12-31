@@ -178,6 +178,18 @@ class TestEstimates(unittest.TestCase):
         right, wrong, ideal = (b[0].numpy()[g] for b, _ in seen)
         self.assertLess(np.std(right - ideal), .2 * np.std(wrong - ideal))
 
+    def test_measured_profiles_are_measured_again(self) -> None:
+        seen = []
+
+        def measure(radii):
+            seen.append(radii)
+            return np.ones(radii.shape), np.ones(radii.shape), 50. * radii
+
+        self.estimator.estimate_profiles(measure, 2, ABERRATED)
+        usual, moved = seen
+        self.assertEqual(moved.shape, usual.shape)
+        self.assertGreater(np.abs(moved - usual).max(), .1)
+
     def test_a_large_aberration_is_refused(self) -> None:
         with self.assertRaisesRegex(ValueError, 'outside the range'):
             self.estimator(self.image, [300.], [300.],

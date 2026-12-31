@@ -11,14 +11,17 @@ Pipeline
 .. autodata:: CATCH.CATCHapp.MAX_SATURATED
 
 .. autoclass:: CATCH.Localizer.Localizer
-   :members: localize
+   :members: localize, detect
 
 .. autofunction:: CATCH.Localizer.symmetry_center
+
+.. autofunction:: CATCH.Localizer.polish
 
 .. autofunction:: CATCH.Localizer.normalize
 
 .. autoclass:: CATCH.Estimator.Estimator
-   :members: estimate, misfits, compare, signal_to_noise, max_spherical
+   :members: estimate, estimate_profiles, misfits, compare,
+             signal_to_noise, max_spherical
 
 .. autofunction:: CATCH.Estimator.ring_radius
 
