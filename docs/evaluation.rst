@@ -308,24 +308,40 @@ The table has the results with their uncertainties:
 =====  ======================  ======================
 True   0.447 um, 0.048 um/px   0.640 um, 0.173 um/px
 =====  ======================  ======================
--3.4   -3.43 +/- 0.04          -3.45 +/- 0.01
--1.3   -1.25 +/- 0.06          -1.33 +/- 0.16
-0.3    0.37 +/- 0.14           0.21 +/- 0.07
-0.75   0.65 +/- 0.05           0.70 +/- 0.07
-2.6    2.50 +/- 0.05           2.51 +/- 0.02
-3.2    3.15 +/- 0.10           3.16 +/- 0.22
+-3.4   -3.392 +/- 0.014        -3.408 +/- 0.007
+-1.3   -1.308 +/- 0.006        -1.312 +/- 0.005
+0.3    0.303 +/- 0.022         0.300 +/- 0.004
+0.75   0.750 +/- 0.012         0.750 +/- 0.010
+2.6    2.625 +/- 0.014         2.603 +/- 0.011
+3.2    3.187 +/- 0.012         3.195 +/- 0.013
 =====  ======================  ======================
 
-From a single frame the error is within 0.3 for 76% of 95 frames, and above 1
-for 6%.  With the size of a pixel wrong by -10, -5, 5 and 10%, the result for a
-true value of 2.6 is 2.1, 2.4, 2.9 and 3.1, and 2.5 with the right size (6
-frames).
+From a single frame the error is within 0.3 for 94% of 95 frames, and above 1
+for one of them.  With the size of a pixel wrong by -10, -5, 5 and 10%, the
+result for a true value of 2.6 is 2.51, 2.59, 2.72 and 2.92 (8 frames).
 
-On three videos of 3 um silica spheres in flow (10 frames of each), it finds
-1.7, more than 4 and 3.1.  It reports all three as doubtful, because the misfit
-rises by only about 1% one wavelength from its minimum, against 13 to 47% in
-the simulation.  Negative values are clearly worse in all three.  The
-calibration takes about 1.1 s per frame on the GPU of an Apple M1 Pro.
+With the aberration that it measures from the video,
+:class:`~CATCH.video.AberratedFlowAnalyzer.AberratedFlowAnalyzer` is as good as with the
+true one.  On 40 simulated frames (0.447 um, 0.120 um/px, 146 particles) for
+each of two aberrations:
+
+===========================  ======  ======
+Radius within 1%              -3.0     1.5
+===========================  ======  ======
+``FlowAnalyzer`` (ideal)     3%      6%
+True aberration given        98%     96%
+Measured from the frames     98%     96%
+===========================  ======  ======
+
+Recorded holograms agree less.  For oil droplets at three settings of a
+correction collar, where 3 um silica spheres gave 1.4, -1.5 and -3.6, it finds
+1.1 +/- 0.3, -0.9 +/- 0.2 and -3.0 +/- 0.2.  For three videos of 3 um silica
+spheres in flow from another microscope it finds 3.8, 3.3 and 2.5, which should
+be one value.  The particles of each recording scatter by 0.6 to 1.4
+wavelengths, where those of a simulated one scatter by less than 0.1, and all
+six results are reported as doubtful.
+
+The fits of 50 particles take about 10 s on an Apple M1 Pro with 6 processes.
 
 .. _evaluation-onnx:
 

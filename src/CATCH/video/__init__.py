@@ -2,7 +2,8 @@
 
 Needs the ``video`` extra.  ``import CATCH`` does not load this package.
 '''
-from CATCH.video.FlowPipeline import FlowPipeline, Results
+from CATCH.video.AberratedFlowAnalyzer import AberratedFlowAnalyzer
+from CATCH.video.FlowAnalyzer import FlowAnalyzer, Results
 from CATCH.video.report import write
 
-__all__ = ['FlowPipeline', 'Results', 'write']
+__all__ = ['AberratedFlowAnalyzer', 'FlowAnalyzer', 'Results', 'write']

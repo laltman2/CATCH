@@ -32,7 +32,7 @@ class View(NamedTuple):
     ----------
     image : numpy.ndarray
         Normalized hologram, ``nan`` where it is not that of the particle
-        (:func:`CATCH.video.profiles.isolate`).
+        (:func:`CATCH.lib.profiles.isolate`).
     x_p, y_p : float
         Center [pixels].
     starts : list of tuple

@@ -3,10 +3,14 @@ Videos
 
 The guide is :doc:`../video`.
 
-.. autoclass:: CATCH.video.FlowPipeline.FlowPipeline
-   :members: run, optimizer, normalize, estimate, unit
+.. autoclass:: CATCH.video.FlowAnalyzer.FlowAnalyzer
+   :members: analyze, characterize, optimizer, normalize, background, estimate,
+             unit
 
-.. autoclass:: CATCH.video.FlowPipeline.Results
+.. autoclass:: CATCH.video.AberratedFlowAnalyzer.AberratedFlowAnalyzer
+   :members: characterize, optimizer
+
+.. autoclass:: CATCH.video.FlowAnalyzer.Results
 
 .. automodule:: CATCH.video.report
    :members: write, describe, draw
@@ -17,8 +21,10 @@ The guide is :doc:`../video`.
 .. automodule:: CATCH.video.background
    :members: median, MovingMedian
 
+.. autofunction:: CATCH.lib.profiles.isolate
+
 .. automodule:: CATCH.video.profiles
-   :members: measure, isolate
+   :members: measure
 
 .. autoclass:: CATCH.video.profiles.Profile
    :members: on

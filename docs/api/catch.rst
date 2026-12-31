@@ -20,7 +20,7 @@ Pipeline
 .. autofunction:: CATCH.Localizer.normalize
 
 .. autoclass:: CATCH.Estimator.Estimator
-   :members: estimate, estimate_profiles, misfits, compare,
+   :members: estimate, estimate_profiles, misfits,
              signal_to_noise, max_spherical
 
 .. autofunction:: CATCH.Estimator.ring_radius

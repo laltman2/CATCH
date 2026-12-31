@@ -135,39 +135,3 @@ def measure(image: np.ndarray, k: int, centers: np.ndarray, radius: float,
     noise = max((power - rings) / pixels, 1e-12)
     signal = float(np.sqrt(max(rings / noise - len(n), 0.)))
     return Profile(count, total, value, signal)
-
-
-def isolate(image: np.ndarray, k: int, centers: np.ndarray, radius: float,
-            reach: float) -> np.ndarray:
-    '''The image without the pixels that belong to the other particles
-
-    Parameters
-    ----------
-    image, k, centers, radius, reach
-        As for :func:`measure`.
-
-    Returns
-    -------
-    image : numpy.ndarray
-        A copy that is ``nan`` outside the hologram of the particle.
-    '''
-    x, y = centers[k]
-    result = np.full(image.shape, np.nan, np.float32)
-
-    def around(u: float, v: float, r: float) -> tuple[slice, slice]:
-        return (slice(max(int(v - r), 0), max(int(v + r) + 2, 0)),
-                slice(max(int(u - r), 0), max(int(u + r) + 2, 0)))
-
-    window = around(x, y, radius + 2.)
-    result[window] = image[window]
-    for j, (u, v) in enumerate(centers):
-        if j == k or np.hypot(u - x, v - y) > radius + 2. + reach:
-            continue
-        window = around(u, v, reach)
-        part = result[window]
-        yy, xx = np.ogrid[window[0].start:window[0].start + part.shape[0],
-                          window[1].start:window[1].start + part.shape[1]]
-        away = (xx - u) ** 2 + (yy - v) ** 2
-        part[(away < (xx - x) ** 2 + (yy - y) ** 2)
-             & (away < reach ** 2)] = np.nan
-    return result

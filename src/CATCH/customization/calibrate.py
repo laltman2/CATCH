@@ -1,32 +1,33 @@
 '''Measure the spherical aberration of a microscope with CATCH
 
 All the particles that a microscope records share its spherical aberration.
-The :class:`Calibrator` analyzes holograms with several values of it, and
-finds the one with which the Lorenz-Mie theory describes the holograms best.
-It is a step to take once for a microscope, a lens and a setting of its
-correction collar: the result is the ``spherical`` of the instrument of
-:class:`~CATCH.CATCHapp.CATCHapp`.
+The :class:`Calibrator` fits it to each particle together with the properties
+of the particle, and the value that the particles agree on is that of the
+microscope.  It is a step to take once for a microscope, a lens and a setting
+of its correction collar: the result is the ``spherical`` of the instrument
+of :class:`~CATCH.CATCHapp.CATCHapp`.
 
 .. code-block:: sh
 
    python -m CATCH.customization.calibrate frames/*.png \\
        --instrument 0.640 0.173 1.34
 
-Needs pylorenzmie (the ``fit`` extra), and OpenCV to read a video.
+Needs pylorenzmie 4.2 (the ``fit`` extra), and OpenCV to read a video.
 '''
 from __future__ import annotations
 
 import argparse
 import importlib
 import logging
+import multiprocessing
 from collections.abc import Sequence
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
-import torch
 from PIL import Image, ImageSequence
 
 from CATCH.CATCHapp import (
@@ -34,29 +35,39 @@ from CATCH.CATCHapp import (
     saturation_of, with_invalid)
 from CATCH.customization.options import (
     add_instrument_option, instrument_from_option)
-from CATCH.Estimator import ring_radius
-from CATCH.lib.aberration import LIMIT, AberratedModel, reference_spherical
-from CATCH.lib.instruments import to_reference
-from CATCH.lib.networks import RADII
+from CATCH.lib.aberration import LIMIT, reference_spherical
+from CATCH.lib.profiles import isolate
 from CATCH.Localizer import normalize
 
 logger = logging.getLogger(__name__)
 
-#: values of the aberration that are tried
-COUNT = 17
-#: spheres in a pass of the model: a few hundred starts a frame
-CHUNK = 256
-#: samples of the particles that give the uncertainty
-SAMPLES = 400
+#: aberrations from which the fits start, as fractions of the range
+STARTS = -.75, -.375, 0., .375, .75
+#: a fit may go this far beyond the range
+BEYOND = 1.25
+#: first and last step of the aberration in a fit [wavelengths]
+STEP, LEAST = .3, .02
+#: largest change of ``z_p`` [pixels], ``a_p`` [um] and ``n_p`` that is
+#: extrapolated from one step to the next
+LEAP = 60., .3, .1
+#: radius of the holograms, and reach of a neighbor [wavelengths in vacuum]
+RADIUS, REACH = 112.8, 35.
+#: most particles that are fitted, evenly spaced over the images
+MOST = 200
 #: with fewer particles than this the result is doubtful
 FEWEST = 10
-#: the misfit rises by at least this fraction one wavelength from a clear
-#: minimum (13 to 47% on simulated holograms)
-RISE = .05
+#: particles of an ideal microscope scatter less than this [wavelengths]
+SCATTER = .5
+#: no particle counts as if it determined the aberration better than this
+#: [wavelengths]
+BEST = .1
 #: frames whose median is the background of a video
 BACKGROUND = 50
 #: file name extensions of the videos
 VIDEOS = ('.avi', '.mp4', '.mov', '.mkv', '.m4v')
+
+#: ``z_p`` [pixels], ``a_p`` [um] and ``n_p``
+Start = tuple[float, float, float]
 
 
 @dataclass(frozen=True)
@@ -67,28 +78,24 @@ class Calibration:
     ----------
     spherical : float
         Spherical aberration [wavelengths in vacuum], as in the ``spherical``
-        of an instrument; ``nan`` if no particle can be used.  At the end of
-        the range of the values that were tried, it is only a bound.
+        of an instrument: the median of the particles, weighted by how well
+        each determines it.  ``nan`` if no particle can be used.
     uncertainty : float
         Its standard error [wavelengths], from the scatter of the particles.
         It does not count what all of them share, such as an error of the
-        size of a pixel.  ``nan`` at the end of the range.
+        size of a pixel.
     problem : str
         Why not to trust the result; ``''`` if there is no reason for doubt.
-    curve : pandas.DataFrame
-        ``spherical``, the values that were tried, and ``misfit``, the
-        geometric mean over the particles of their misfits.
     particles : pandas.DataFrame
         One row for each particle that was used: ``framenum``, ``x_p``,
-        ``y_p``, its estimates ``z_p``, ``a_p`` and ``n_p`` with the value
-        that was tried nearest to the result, and ``spherical``, the value
-        that this particle alone prefers.
+        ``y_p``, and the best fit: ``spherical``, the aberration that this
+        particle alone prefers, ``error``, how well it determines it,
+        ``z_p``, ``a_p`` and ``n_p``.
     '''
 
     spherical: float
     uncertainty: float
     problem: str
-    curve: pd.DataFrame
     particles: pd.DataFrame
 
     def __str__(self) -> str:
@@ -98,82 +105,137 @@ class Calibration:
         return f'{text}\nDoubtful: {self.problem}' if self.problem else text
 
 
-def minimum(values: np.ndarray, curve: np.ndarray) -> float:
-    '''Position of the minimum of a sampled curve
+def weighted_median(values: np.ndarray, weights: np.ndarray) -> float:
+    '''The value with half of the weight on each side
 
     Parameters
     ----------
-    values : numpy.ndarray
-        Where the curve is sampled, evenly.
-    curve : numpy.ndarray
-        The samples.
+    values, weights : numpy.ndarray
+        One or more, with a weight that is not zero.
 
     Returns
     -------
-    position : float
-        The vertex of the parabola through the lowest sample and its two
-        neighbors; the end of ``values`` if the lowest sample is there.
+    median : float
+        One of the values, or the middle of two of them.
     '''
-    i = int(np.argmin(curve))
-    if i in (0, len(curve) - 1):
-        return float(values[i])
-    before, lowest, after = curve[i - 1:i + 2]
-    bend = before - 2 * lowest + after
-    if bend <= 0:                                       # a flat curve
-        return float(values[i])
-    return float(values[i] + (before - after) / (2 * bend)
-                 * (values[1] - values[0]))
+    order = np.argsort(values)
+    total = np.cumsum(weights[order])
+    # rounding must not decide between two values
+    half = total[-1] / 2. * np.array([1. - 1e-9, 1. + 1e-9])
+    return float(values[order][np.searchsorted(total, half)].mean())
+
+
+def descend(optimizer: Any, spherical: float, starts: Sequence[Start],
+            limit: float) -> tuple[float, float, np.ndarray]:
+    '''Fit the aberration together with the properties of a particle
+
+    A change of the aberration is nearly made up for by changes of the
+    height, the radius and the index, so the best fit is at the bottom of a
+    narrow curved valley.  This goes along the valley: it steps the
+    aberration, and fits the others at each step.
+
+    Parameters
+    ----------
+    optimizer : pylorenzmie.analysis.RadialOptimizer
+        With the hologram of the particle.
+    spherical : float
+        Where to start [wavelengths].
+    starts : sequence of tuple
+        ``z_p``, ``a_p`` and ``n_p`` at that aberration, one or more.
+    limit : float
+        Largest aberration, of either sign [wavelengths].
+
+    Returns
+    -------
+    cost : float
+        Of the best fit.
+    spherical : float
+        Its aberration.
+    values : numpy.ndarray
+        Its ``z_p``, ``a_p`` and ``n_p``.
+    '''
+    optimizer.spherical = spherical
+    best = min((optimizer.fit_profile(start, 8, coarse=True, wide=True)
+                for start in starts), key=lambda fit: fit.cost)
+    best = optimizer.fit_profile(best.values, 8)
+    cost, values = best.cost, best.values
+    slope, step = np.zeros(3), STEP
+    while step > LEAST:
+        for change in (step, -step):
+            if abs(spherical + change) > limit:
+                continue
+            start = values + slope * change
+            if (abs(start - values) > LEAP).any() or start[1] <= 0.:
+                start = values
+            optimizer.spherical = spherical + change
+            fit = optimizer.fit_profile(start, 8)
+            if fit.cost < cost:
+                slope = (fit.values - values) / change
+                cost, values = fit.cost, fit.values
+                spherical += change
+                step = min(1.5 * step, .8)
+                break
+        else:
+            step /= 3.
+    return cost, spherical, values
+
+
+#: the hologram of a particle for the process that fits it: the optimizer,
+#: the image, the center, the largest aberration, and starts for several
+Task = tuple[Any, np.ndarray, float, float, float,
+             list[tuple[float, list[Start]]]]
+#: the aberration and its error, ``z_p``, ``a_p`` and ``n_p``
+Own = tuple[float, float, float, float, float]
+
+
+def _own(task: Task) -> Own:
+    '''The best fit of a particle, from several aberrations'''
+    optimizer, image, x, y, limit, starts = task
+    optimizer.load(image, x, y)
+    cost, spherical, values = min((descend(optimizer, s, own, limit)
+                                   for s, own in starts), key=lambda r: r[0])
+    # the cost is one more a standard error away
+    rise = 0.
+    for change in (-STEP, STEP):
+        optimizer.spherical = spherical + change
+        rise += (optimizer.fit_profile(values, 8).cost - cost) / 2.
+    z_p, a_p, n_p = (float(v) for v in values)
+    error = STEP / rise ** .5 if rise > 0. else np.inf
+    return spherical, error, z_p, a_p, n_p
 
 
 class Calibrator:
     '''Measures the spherical aberration of a microscope
 
-    For each of several values of the aberration, the Estimator proposes the
-    starts of every particle.  The Lorenz-Mie theory gives the profile of
-    each start, the aberration moves its rings, and the misfit to the profile
-    that was recorded is that of :meth:`CATCH.Estimator.Estimator.misfits`.
-    The profile is measured once, on the same rings for every value.  The
-    result is the minimum of the geometric mean of the misfits of the
-    particles, each with its best start.
+    For each of several values of the aberration, the Estimator proposes
+    starts for every particle.  From each of them a fit of the radial profile
+    (pylorenzmie's ``RadialOptimizer``) finds the aberration that suits the
+    particle best, together with its height, radius and index.  The result
+    is the median of the particles, each weighted by the inverse of its
+    error.  They do not have to be alike, and nothing has to be known about
+    them.  Of more than 200 particles, 200 are fitted.
 
     Parameters
     ----------
     app : CATCHapp
         Has the models and the instrument (whose own ``spherical``, if any,
         is not used).
-    compile : bool
-        Compile the inner loop of the model with ``torch.compile``, which
-        pays off over several images.  Default: True
-
-    Attributes
-    ----------
-    count : int
-        Number of values that are tried, evenly spaced over the range of the
-        network of the heights.  Default: 17
+    workers : int
+        Processes for the fits.  With more than one, a program needs an
+        ``if __name__ == '__main__'`` guard.  Default: 1, no other process
     '''
 
-    def __init__(self, app: CATCHapp,
-                 compile: bool = True) -> None:  # noqa: A002 (as in torch)
+    def __init__(self, app: CATCHapp, workers: int = 1) -> None:
         self.app = app
-        self.count = COUNT
-        self.model = AberratedModel(app.estimator.device, CHUNK, compile,
-                                    app.estimator.reference)
+        self.workers = workers
 
     @property
-    def values(self) -> np.ndarray:
-        '''The values of the aberration that are tried [wavelengths]'''
-        limit = min(LIMIT, self.app.estimator.max_spherical)
+    def limit(self) -> float:
+        '''Largest aberration that CATCH corrects [wavelengths in vacuum]'''
         # inside the limit, whatever the rounding
-        return (np.linspace(-limit, limit, self.count) * self._wavelength
-                * (1 - 1e-9))
-
-    @property
-    def _wavelength(self) -> float:
-        '''The aberration of the instrument that is one wavelength in the
-        medium of the reference'''
-        return 1. / reference_spherical(
-            dict(self.app.instrument, spherical=1.),
-            self.app.estimator.reference)
+        return (min(LIMIT, self.app.estimator.max_spherical) * (1. - 1e-9)
+                / reference_spherical(dict(self.app.instrument, spherical=1.),
+                                      self.app.estimator.reference))
 
     def __call__(self, images: Images, saturation: Any = None,
                  noise: float | None = None) -> Calibration:
@@ -199,155 +261,118 @@ class Calibrator:
         if isinstance(images, np.ndarray) and is_one_image(images):
             images = [images]
         images = list(images)
-        found, curves = [], []
+        optimizer = self._optimizer()
+        found, tasks, rows = 0, [], []
         for k, raw in enumerate(images):
             image = normalize(raw)
             level = with_invalid(
                 saturation_of(raw, saturation, k, len(images)), raw, image)
-            particles, misfits, estimates = self.scan(image, level, noise)
-            found.append((particles.assign(framenum=k), estimates))
-            curves.append(misfits)
-            logger.info('frame %d of %d: %d particles', k + 1, len(images),
-                        len(particles))
-        return self._result(
-            pd.concat([p for p, _ in found], ignore_index=True)
-            if found else pd.DataFrame(),
-            np.concatenate(curves) if curves else np.zeros((0, self.count)),
-            np.concatenate([e for _, e in found])
-            if found else np.zeros((0, self.count, 3)),
-            sum(p.attrs['found'] for p, _ in found))
+            count, own = self._tasks(image, level, noise, optimizer)
+            found += count
+            for x, y, task in own:
+                rows.append((k, x, y))
+                tasks.append(task)
+        logger.info('%d images: %d particles, %d can be used', len(images),
+                    found, len(tasks))
+        kept = np.linspace(0, len(tasks) - 1, min(len(tasks), MOST)
+                           ).astype(int)
+        return self._result([rows[i] for i in kept],
+                            self._fits([tasks[i] for i in kept]), found)
 
-    def scan(self, image: np.ndarray,
-             saturation: float | np.ndarray | None = None,
-             noise: float | None = None
-             ) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
-        '''How well each value describes each particle of an image
+    def _optimizer(self) -> Any:
+        try:
+            from pylorenzmie.analysis import RadialOptimizer
+        except ImportError as error:
+            raise ImportError('measuring the aberration needs pylorenzmie '
+                              '4.2 or later', name='pylorenzmie') from error
+        from pylorenzmie.theory import DistortedLorenzMie
+        model = DistortedLorenzMie()
+        for name in ('wavelength', 'magnification', 'n_m'):
+            setattr(model.instrument, name, self.app.instrument[name])
+        return RadialOptimizer(model, radius=RADIUS)
 
-        Parameters
-        ----------
-        image : numpy.ndarray
-            Normalized hologram.
-        saturation : float | numpy.ndarray | None
-            See :meth:`CATCH.Estimator.Estimator.estimate`.  Default: None
-        noise : float | None
-            Standard deviation of the noise, in units of the background.
-            Default: None, estimated from the image.
-
-        Returns
-        -------
-        particles : pandas.DataFrame
-            ``x_p`` and ``y_p`` of the particles whose holograms stand out
-            of the noise (:data:`CATCH.CATCHapp.LOW_SNR`), and that have an
-            estimate for every value.  ``attrs['found']`` is the number of
-            particles in the image, with the others.
-        misfits : numpy.ndarray, shape (P, count)
-            Misfit of each for each of :attr:`values`.
-        estimates : numpy.ndarray, shape (P, count, 3)
-            ``z_p`` [pixels], ``a_p`` [um] and ``n_p``.
-        '''
-        app, estimator, values = self.app, self.app.estimator, self.values
+    def _tasks(self, image: np.ndarray, saturation: float | np.ndarray | None,
+               noise: float | None, optimizer: Any
+               ) -> tuple[int, list[tuple[float, float, Task]]]:
+        '''The number of particles in an image; and the center of each that
+        stands out of the noise and has a start, with the task of its fit'''
+        app = self.app
         features = app.localizer(image, app.scale)
-        x, y = features.x_p.to_numpy(float), features.y_p.to_numpy(float)
-        shape = len(x), len(values)
-        misfits: np.ndarray = np.full(shape, np.inf)
-        estimates: np.ndarray = np.full((*shape, 3), np.nan)
-        if len(x) == 0:
-            particles = pd.DataFrame(dict(x_p=x, y_p=y))
-            particles.attrs['found'] = 0
-            return particles, misfits, estimates
+        centers = features[['x_p', 'y_p']].to_numpy(float)
+        if len(centers) == 0:
+            return 0, []
         sigma = (noise if noise is not None
                  else max(noise_of(image[::8]), NOISE_FLOOR))
-        frame = estimator._prepare(image, saturation)
-        tables = [estimator(frame, x, y, dict(app.instrument, spherical=v),
-                            noise=sigma, rings=app.rings) for v in values]
+        frame = app.estimator._prepare(image, saturation)
+        values = [f * self.limit for f in STARTS]
+        tables = [app.estimator(frame, centers[:, 0], centers[:, 1],
+                                dict(app.instrument, spherical=v),
+                                noise=sigma, rings=app.rings) for v in values]
         snr = np.max([np.nan_to_num(t.snr) for t in tables], axis=0)
-        starts = np.array([(i, j, *start) for j, table in enumerate(tables)
-                           for i, own in enumerate(table.starts)
-                           for start in own]).reshape(-1, 5)
-        if len(starts):
-            scores = self._misfits(frame, x, y, starts)
-            cell = np.ravel_multi_index(starts[:, :2].astype(int).T, shape)
-            order = np.argsort(scores)
-            first, place = np.unique(cell[order], return_index=True)
-            best = order[place]
-            misfits.reshape(-1)[first] = scores[best]
-            estimates.reshape(-1, 3)[first] = starts[best, 2:]
-        good = (snr >= LOW_SNR) & np.isfinite(misfits).all(axis=1)
-        particles = pd.DataFrame(dict(x_p=x[good], y_p=y[good]))
-        particles.attrs['found'] = len(x)
-        return particles, misfits[good], estimates[good]
+        valid = frame.cpu().numpy()
+        unit = app.instrument['wavelength'] / app.instrument['magnification']
+        tasks = []
+        for i in np.flatnonzero(snr >= LOW_SNR):
+            starts = [(v, own) for v, t in zip(values, tables, strict=True)
+                      if (own := t.starts.iloc[i])]
+            if not starts:
+                continue
+            x, y = centers[i].tolist()
+            alone = isolate(valid, int(i), centers, RADIUS * unit,
+                            REACH * unit)
+            half = int(RADIUS * unit) + 3
+            top, left = max(int(y) - half, 0), max(int(x) - half, 0)
+            crop = alone[top:int(y) + half + 1, left:int(x) + half + 1].copy()
+            tasks.append((x, y, (optimizer, crop, x - left, y - top,
+                                 BEYOND * self.limit, starts)))
+        return len(centers), tasks
 
-    def _misfits(self, frame: torch.Tensor, x: np.ndarray, y: np.ndarray,
-                 starts: np.ndarray) -> np.ndarray:
-        '''Misfits of the starts to the profiles of an image
+    def _fits(self, tasks: list[Task]) -> list[Own]:
+        if min(self.workers, len(tasks)) <= 1:
+            return [_own(task) for task in tasks]
+        with ProcessPoolExecutor(
+                min(self.workers, len(tasks)),
+                multiprocessing.get_context('spawn')) as pool:
+            return list(pool.map(_own, tasks))
 
-        ``starts`` has the columns: number of the particle, number of the
-        value of the aberration, ``z_p``, ``a_p`` and ``n_p``.
-        '''
-        app, estimator = self.app, self.app.estimator
-        owner, which = starts[:, :2].astype(int).T
-        z, a, n = to_reference(starts[:, 2], starts[:, 3], starts[:, 4],
-                               app.instrument, estimator.reference)
-        # the same rings for all the values: those of the usual box
-        reach = [ring_radius(float(np.median(z[owner == i])), 1., app.rings,
-                             estimator.reference) if i in owner else 0.
-                 for i in range(len(x))]
-        inside = torch.as_tensor(np.array(reach)[:, None] >= RADII,
-                                 device=frame.device)
-        spherical = self.values[which] / self._wavelength
-        with torch.no_grad():
-            b, m, c = estimator.profiler(frame, x, y, app.scale)
-            h = self.model(z, a, n, spherical[:, None])
-            return estimator.compare(h, owner, b, m * inside, c)
-
-    def _rise(self, curve: np.ndarray, spherical: float) -> float:
-        '''How much the logarithm of the misfit rises one wavelength (in the
-        medium of the reference) from its minimum, on the lower side'''
-        values = self.values
-        step = self._wavelength
-        sides = [s for s in (spherical - step, spherical + step)
-                 if values[0] <= s <= values[-1]]
-        return float(np.interp(sides, values, curve).min() - curve.min())
-
-    def _result(self, particles: pd.DataFrame, misfits: np.ndarray,
-                estimates: np.ndarray, found: int = 0) -> Calibration:
-        '''The aberration that suits all the particles'''
-        values, count = self.values, len(particles)
+    def _result(self, rows: list[tuple[int, float, float]],
+                fits: list[Own], found: int) -> Calibration:
+        '''The aberration that the particles agree on'''
+        particles = pd.DataFrame(
+            [(*row, *fit) for row, fit in zip(rows, fits, strict=True)],
+            columns=['framenum', 'x_p', 'y_p', 'spherical', 'error', 'z_p',
+                     'a_p', 'n_p'])
+        count = len(particles)
         if count == 0:
             return Calibration(
                 np.nan, np.nan,
                 f'none of the {found} particles that were found can be used: '
                 'their signal-to-noise ratio is low, or they have no estimate'
-                if found else 'no particle was found',
-                pd.DataFrame(dict(spherical=values, misfit=np.nan)),
-                pd.DataFrame(columns=['framenum', 'x_p', 'y_p', 'z_p', 'a_p',
-                                      'n_p', 'spherical']))
-        logs = np.log(misfits)
-        spherical = minimum(values, logs.mean(axis=0))
-        rng = np.random.default_rng(0)
-        samples = [minimum(values, logs[rng.integers(count, size=count)]
-                           .mean(axis=0)) for _ in range(SAMPLES)]
-        uncertainty = float(np.std(samples))
+                if found else 'no particle was found', particles)
+        own = particles.spherical.to_numpy(float)
+        weights = 1. / np.maximum(particles.error.to_numpy(float), BEST)
+        if not weights.any():
+            return Calibration(np.nan, np.nan, 'the holograms do not depend '
+                               'on the aberration', particles)
+        spherical = weighted_median(own, weights)
+        # 1.48 and 1.25: for a normal distribution
+        scatter = 1.48 * weighted_median(abs(own - spherical), weights)
+        effective = weights.sum() ** 2 / (weights ** 2).sum()
         problems = []
-        if count < FEWEST:
-            problems.append(f'only {count} particle{"s"[:count > 1]}')
-        if spherical in (values[0], values[-1]):
-            problems.append('the aberration may be beyond the range of '
-                            f'{values[0]:.2f} to {values[-1]:.2f}')
-            uncertainty = np.nan
-        elif self._rise(logs.mean(axis=0), spherical) < RISE:
-            problems.append('the misfit hardly depends on the aberration, so '
-                            'the error may be much larger')
-        nearest = int(np.argmin(np.abs(values - spherical)))
-        z, a, n = estimates[:, nearest].T
-        return Calibration(
-            spherical, uncertainty, '; '.join(problems),
-            pd.DataFrame(dict(spherical=values,
-                              misfit=np.exp(logs.mean(axis=0)))),
-            pd.DataFrame(dict(
-                framenum=particles.framenum, x_p=particles.x_p,
-                y_p=particles.y_p, z_p=z, a_p=a, n_p=n,
-                spherical=[minimum(values, one) for one in logs])))
+        if effective < FEWEST:
+            problems.append(
+                f'only {count} particle{"s"[:count > 1]}' if count < FEWEST
+                else f'only about {effective:.0f} of the particles determine '
+                'it')
+        if abs(spherical) > self.limit:
+            problems.append(f'CATCH corrects no more than {self.limit:.2f} '
+                            'wavelengths')
+        if scatter > SCATTER:
+            problems.append(f'the particles scatter by {scatter:.1f} '
+                            'wavelengths, so the microscope or the particles '
+                            'differ from the theory in another way')
+        return Calibration(spherical, 1.25 * scatter / effective ** .5,
+                           '; '.join(problems), particles)
 
 
 def flatten(frame: np.ndarray, dark: float = 0.,
@@ -488,6 +513,8 @@ def main(argv: list[str] | None = None) -> None:
                         help='image of the background')
     parser.add_argument('--frames', type=int, default=10,
                         help='frames to take from each video')
+    parser.add_argument('--workers', type=int, default=8,
+                        help='processes for the fits')
     a = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format='%(message)s')
     background = None
@@ -495,8 +522,8 @@ def main(argv: list[str] | None = None) -> None:
         with Image.open(a.background) as image:
             background = grayscale(image)
     app = CATCHapp(instrument=instrument_from_option(a.instrument))
-    result = Calibrator(app)(read(a.files, a.frames, a.dark, background))
-    print(result.curve.to_string(index=False, float_format='%.3f'))
+    images = read(a.files, a.frames, a.dark, background)
+    result = Calibrator(app, a.workers)(images)
     print(result)
 
 

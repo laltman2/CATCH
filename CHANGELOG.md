@@ -10,8 +10,10 @@ All notable changes to CATCH are recorded here. The format follows
 
 * `CATCH.video` and `python -m CATCH.video`: from a video of particles in a
   flow, and the microscope, to the size and the refractive index of every
-  particle, with checks of the errors and of the microscope.  `FlowPipeline`
-  assumes an ideal microscope, and a subclass describes another one.  Needs
+  particle, with checks of the errors and of the microscope.  `FlowAnalyzer`
+  assumes an ideal microscope, and a subclass describes another one:
+  `AberratedFlowAnalyzer` (`--spherical`) one with spherical aberration, which it
+  measures from the video itself if it is not given.  Needs
   the `video` extra, pylorenzmie 4.2 and FFmpeg.  A video of 1146 frames of
   1024 x 1280 pixels with 564 particles takes less than two minutes on an
   Apple M1 Pro.
@@ -81,7 +83,7 @@ from the true particles; the detector finds 98.8% with a precision of 98.9%
 * `customization.calibrate`: `Calibrator` and `python -m
   CATCH.customization.calibrate` measure `spherical` from the particles of
   some images or videos, with an uncertainty, and say when the result is
-  doubtful.  `evaluation/detect_images.py` takes the value as `--spherical`.
+  doubtful.  Needs pylorenzmie 4.2.  `evaluation/detect_images.py` takes the value as `--spherical`.
 
 **Saturation and the quality of a particle**
 

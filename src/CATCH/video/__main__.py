@@ -7,9 +7,11 @@ from __future__ import annotations
 import argparse
 import logging
 
+import numpy as np
+
 from CATCH.customization.options import (
     add_instrument_option, instrument_from_option)
-from CATCH.video import FlowPipeline, write
+from CATCH.video import AberratedFlowAnalyzer, FlowAnalyzer, write
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -31,6 +33,11 @@ def main(argv: list[str] | None = None) -> None:
                         help='what the camera records without light')
     parser.add_argument('--polarization', type=float, default=0.,
                         help='of the light, from the x axis [rad]')
+    parser.add_argument('--spherical', type=float, nargs='?',
+                        const=np.nan, default=None,
+                        help='spherical aberration of the microscope '
+                        '[wavelengths]; without a value, it is measured '
+                        'from the video')
     parser.add_argument('--frames', type=int, default=0,
                         help='analyze the first frames only')
     parser.add_argument('--workers', type=int, default=8,
@@ -39,8 +46,11 @@ def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format='%(message)s')
     instrument = instrument_from_option(a.instrument)
     assert instrument is not None
-    pipeline = FlowPipeline(instrument, a.dark, a.polarization, a.workers)
-    results = pipeline.run(a.video, a.frames)
+    kind = FlowAnalyzer if a.spherical is None else AberratedFlowAnalyzer
+    if a.spherical is not None and np.isfinite(a.spherical):
+        instrument['spherical'] = a.spherical
+    analyzer = kind(instrument, a.dark, a.polarization, a.workers)
+    results = analyzer.analyze(a.video, a.frames)
     print(write(results, a.out))
 
 

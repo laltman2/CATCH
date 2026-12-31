@@ -1,4 +1,4 @@
-'''The video pipeline: its parts, and all of it on a small simulated video'''
+'''The video analyzer: its parts, and all of it on a small simulated video'''
 import contextlib
 import importlib
 import io
@@ -18,13 +18,16 @@ import pandas as pd
 
 try:
     from pylorenzmie.analysis import RadialOptimizer
-    from pylorenzmie.theory import LorenzMie
+    from pylorenzmie.theory import DistortedLorenzMie, LorenzMie
 
-    from CATCH.video import FlowPipeline, background, fitting, linking
+    from CATCH.customization.calibrate import Calibration
+    from CATCH.lib.profiles import isolate
+    from CATCH.video import (
+        AberratedFlowAnalyzer, FlowAnalyzer, background, fitting, linking)
     from CATCH.video import __main__ as command
     from CATCH.video import profiles, reading, report
     # the module, which the class of the same name hides
-    FP = importlib.import_module('CATCH.video.FlowPipeline')
+    FP = importlib.import_module('CATCH.video.FlowAnalyzer')
 except ImportError as error:
     raise unittest.SkipTest(f'needs the video extra: {error}') from error
 
@@ -34,18 +37,20 @@ SPHERE = 150., .75, 1.45
 RADIUS = 60.                    # wavelengths: small holograms, quick tests
 
 
-def optimizer():
-    model = LorenzMie()
+def optimizer(spherical=0.):
+    model = (DistortedLorenzMie(spherical=spherical) if spherical
+             else LorenzMie())
     for name, value in INSTRUMENT.items():
         setattr(model.instrument, name, value)
     return RadialOptimizer(model, radius=RADIUS)
 
 
-def hologram(shape, x, y, sphere=SPHERE):
+def hologram(shape, x, y, sphere=SPHERE, spherical=0.):
     '''The normalized image of a sphere'''
-    model = optimizer().model
-    model.properties = dict(zip(('x_p', 'y_p', 'z_p', 'a_p', 'n_p'),
-                                (x, y, *sphere)))
+    model = optimizer(spherical).model
+    for name, value in zip(('x_p', 'y_p', 'z_p', 'a_p', 'n_p'),
+                           (x, y, *sphere), strict=True):
+        setattr(model.particle, name, value)
     yy, xx = np.mgrid[:shape[0], :shape[1]]
     model.coordinates = np.vstack([xx.ravel(), yy.ravel()]).astype(float)
     return model.hologram().reshape(shape)
@@ -96,7 +101,7 @@ class TestProfiles(unittest.TestCase):
         self.centers = np.array([[70.3, 71.8], [120.6, 80.1]])
 
     def test_each_pixel_belongs_to_the_nearest(self) -> None:
-        alone = profiles.isolate(self.image, 0, self.centers, 50., 40.)
+        alone = isolate(self.image, 0, self.centers, 50., 40.)
         y, x = np.mgrid[:150, :180]
         mine, other = (np.hypot(x - u, y - v) for u, v in self.centers)
         kept = np.isfinite(self.image) & (mine < 49.) & ~(
@@ -269,9 +274,9 @@ class Networks:
     proposes a start that is a little wrong'''
 
     scale = 2.5
-    instrument = INSTRUMENT
 
     def __init__(self, truth):
+        self.instrument = dict(INSTRUMENT)
         self.truth, self.next = truth, 0
         self.localizer = self.estimator = self
         self.guard = 1.
@@ -301,18 +306,19 @@ class WeakRings(RadialOptimizer):
         return 1. + CONTRAST * (super().record(field, dx, dy, z_p) - 1.)
 
 
-class Weak(FlowPipeline):
+class Weak(FlowAnalyzer):
     corrections = ('weak rings',)
 
     def optimizer(self):
         return WeakRings(super().optimizer().model, radius=self.radius)
 
 
-def make_video(speed=SPEED, every=16, contrast=1.):
+def make_video(speed=SPEED, every=16, contrast=1., spherical=0.):
     '''One particle after another crosses the image; its gray levels, and
     the centers of the particles in each frame'''
     g = np.random.default_rng(1)
-    big = contrast * (hologram((1041, 601), 300., 520.) - 1.)
+    big = contrast * (
+        hologram((1041, 601), 300., 520., spherical=spherical) - 1.)
     levels = np.empty((FRAMES, *SHAPE), np.uint8)
     truth = {}
     light = 100. + 10. * np.linspace(-1, 1, SHAPE[1])
@@ -331,20 +337,20 @@ def make_video(speed=SPEED, every=16, contrast=1.):
     return levels, truth
 
 
-class TestPipeline(unittest.TestCase):
+class TestAnalyzer(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
         cls.levels, cls.truth = make_video()
-        cls.pipeline = cls.make()
-        cls.results = cls.pipeline(cls.levels)
+        cls.analyzer = cls.make()
+        cls.results = cls.analyzer(cls.levels)
 
     @classmethod
     def make(cls, dark: float | None = 10., kind: Any = None) -> Any:
-        pipeline = (kind or FlowPipeline)(
+        analyzer = (kind or FlowAnalyzer)(
             INSTRUMENT, dark, workers=2, app=cast(Any, Networks(cls.truth)))
-        pipeline.radius, pipeline.margin, pipeline.reach = RADIUS, 6., 15.
-        return pipeline
+        analyzer.radius, analyzer.margin, analyzer.reach = RADIUS, 6., 15.
+        return analyzer
 
     def test_the_particles_are_characterized(self) -> None:
         p = self.results.particles
@@ -356,8 +362,8 @@ class TestPipeline(unittest.TestCase):
 
     def test_how_it_was_done(self) -> None:
         s = self.results.summary
-        self.assertEqual((s['pipeline'], s['corrections'], s['axis']),
-                         ('FlowPipeline', [], 'y'))
+        self.assertEqual((s['analyzer'], s['corrections'], s['axis']),
+                         ('FlowAnalyzer', [], 'y'))
         self.assertAlmostEqual(s['speed'], SPEED, delta=.2)
         self.assertEqual(s['background'], 'moving median')
         self.assertEqual(sum(s['status'].values()), s['particles'])
@@ -385,8 +391,8 @@ class TestPipeline(unittest.TestCase):
     def test_a_subclass_describes_another_microscope(self) -> None:
         weak, _ = make_video(contrast=CONTRAST)
         errors = []
-        for kind in (Weak, FlowPipeline):
-            results = self.make(kind=kind).run(weak[:60])
+        for kind in (Weak, FlowAnalyzer):
+            results = self.make(kind=kind).analyze(weak[:60])
             p = results.particles
             good = p[p.status != 'no fit']
             self.assertGreater(len(good), 0)
@@ -398,23 +404,60 @@ class TestPipeline(unittest.TestCase):
         self.assertLess(errors[0], .02)
         self.assertGreater(errors[1], 2. * errors[0])
 
+    def test_an_aberrated_microscope(self) -> None:
+        moved, _ = make_video(spherical=2.)
+        analyzer = self.make(kind=AberratedFlowAnalyzer)
+        measured = Calibration(2., .1, 'a reason', pd.DataFrame(
+            index=range(12)))
+        with patch('CATCH.video.AberratedFlowAnalyzer.Calibrator') as calibrator:
+            calibrator.return_value.limit = 4.
+            calibrator.return_value.return_value = measured
+            results = analyzer.analyze(moved[:60])
+        images, = calibrator.return_value.call_args.args
+        self.assertEqual(len(images), 25)
+        self.assertAlmostEqual(float(np.median(images[0])), 1., delta=.02)
+        self.assertEqual(analyzer.app.instrument['spherical'], 2.)
+        good = results.particles[results.particles.status != 'no fit']
+        self.assertAlmostEqual(good.a_p.median(), SPHERE[1], delta=.01)
+        self.assertAlmostEqual(good.n_p.median(), SPHERE[2], delta=.005)
+        self.assertIn('+2.00 wavelengths ± 0.10, measured from 12',
+                      results.summary['corrections'][0])
+        self.assertIn('a reason', results.summary['warnings'][0])
+        with patch('CATCH.video.AberratedFlowAnalyzer.Calibrator') as calibrator:
+            calibrator.return_value.return_value = Calibration(
+                np.nan, np.nan, 'no particle was found', pd.DataFrame())
+            with self.assertRaisesRegex(ValueError, 'no particle'):
+                analyzer.characterize(moved[:3], 255)
+
+    def test_an_aberration_that_is_given(self) -> None:
+        instrument = dict(INSTRUMENT, spherical=1.5)
+        with self.assertRaisesRegex(ValueError, 'AberratedFlowAnalyzer'):
+            FlowAnalyzer(instrument)
+        analyzer = AberratedFlowAnalyzer(
+            instrument, 10., app=cast(Any, Networks(self.truth)))
+        analyzer.characterize(self.levels, 255)     # nothing to measure
+        self.assertIsNone(analyzer.calibration)
+        self.assertEqual(analyzer.optimizer().spherical, 1.5)
+        self.assertEqual(analyzer.corrections,
+                         ('spherical aberration of +1.50 wavelengths',))
+
     def test_nothing_is_found(self) -> None:
-        pipeline = self.make()
-        pipeline.app.truth = {}
+        analyzer = self.make()
+        analyzer.app.truth = {}
         with self.assertRaises(ValueError):
-            pipeline.run(self.levels[:20])
+            analyzer.analyze(self.levels[:20])
 
     def test_not_a_video(self) -> None:
         for wrong in (np.ones((3, 4), np.uint8), np.ones((3, 4, 5)),
                       np.ones((0, 4, 5), np.uint8)):
             with self.subTest(shape=wrong.shape), self.assertRaises(
                     ValueError):
-                self.pipeline.run(wrong)
+                self.analyzer.analyze(wrong)
 
     def test_a_slow_flow_is_analyzed_again(self) -> None:
         # by the background of the whole video, where a particle stays
         # longer than the moving one can bear
-        pipeline = self.make()
+        analyzer = self.make()
         calls = []
 
         def detect(movie, whole, slow):
@@ -423,8 +466,8 @@ class TestPipeline(unittest.TestCase):
                     (simulated_flow(4.).assign(snr=100., starts=None), 0.))
 
         movie: Any = SimpleNamespace(levels=self.levels)
-        with patch.object(pipeline, '_detect', side_effect=detect):
-            _, about = pipeline._find(movie)
+        with patch.object(analyzer, '_detect', side_effect=detect):
+            _, about = analyzer._find(movie)
         self.assertEqual(calls, [False, True])
         self.assertEqual(about['background'], 'whole video')
 
@@ -435,17 +478,17 @@ class TestPipeline(unittest.TestCase):
         contrast = dict(particles=9, contrast=-.2, contrast_error=.01,
                         radius=-.05, radius_error=.001, outer=-.2,
                         outer_error=.01)
-        pipeline = self.make(dark=None)
+        analyzer = self.make(dark=None)
         summary = dict(contrast=contrast, error_scale=4., error_tested=True,
                        saturated=.01)
-        checks, warnings = pipeline._findings(p, q, summary)
+        checks, warnings = analyzer._findings(p, q, summary)
         text = ' '.join(warnings)
         for word in ('dark', 'radius', 'outer', 'disagree', 'place',
                      'saturated', 'Crowded', 'faint', 'ambiguous', 'misfit'):
             self.assertIn(word, text)
         self.assertEqual(len(checks), 4)
         summary.update(contrast=dict(particles=0), error_tested=False)
-        self.assertIn('Too few', ' '.join(pipeline._findings(p, q,
+        self.assertIn('Too few', ' '.join(analyzer._findings(p, q,
                                                              summary)[1]))
 
     def test_a_process_that_cannot_start_is_an_error(self) -> None:
@@ -454,7 +497,7 @@ class TestPipeline(unittest.TestCase):
             path = Path(d) / 'small'
             path.write_bytes(b'12')
             with contextlib.redirect_stderr(io.StringIO()):
-                pool = self.pipeline._pool(path, (3, 4, 5))
+                pool = self.analyzer._pool(path, (3, 4, 5))
                 with self.assertRaises(BrokenProcessPool):
                     pool.submit(abs, 1).result(60)
 
@@ -500,7 +543,7 @@ class TestReport(unittest.TestCase):
                                       flags=['no solution']))
         summary = dict(video='a.avi', frames=1, detections=1, particles=1,
                        status={'no fit': 1}, speed=0., axis='y',
-                       pipeline='FlowPipeline', corrections=[], checks=[],
+                       analyzer='FlowAnalyzer', corrections=[], checks=[],
                        warnings=[], instrument=INSTRUMENT)
         results = FP.Results(particles, pd.DataFrame(), pd.DataFrame(
             dict(x_p=[1.])), summary)
@@ -514,14 +557,24 @@ class TestReport(unittest.TestCase):
 class TestCommand(unittest.TestCase):
 
     def test_arguments(self) -> None:
-        with (patch.object(command, 'FlowPipeline') as pipeline,
+        with (patch.object(command, 'FlowAnalyzer') as analyzer,
               patch.object(command, 'write', return_value='report.md'),
               contextlib.redirect_stdout(io.StringIO()) as out):
             command.main(['a.avi', 'out', '--instrument', '.447', '.12',
                           '1.34', '--dark', '30', '--frames', '9'])
-        pipeline.assert_called_once_with(INSTRUMENT, 30., 0., 8)
-        pipeline.return_value.run.assert_called_once_with('a.avi', 9)
+        analyzer.assert_called_once_with(INSTRUMENT, 30., 0., 8)
+        analyzer.return_value.analyze.assert_called_once_with('a.avi', 9)
         self.assertIn('report.md', out.getvalue())
+
+    def test_the_aberration(self) -> None:
+        for option, own in (([], {}), (['1.5'], dict(spherical=1.5))):
+            with (patch.object(command, 'AberratedFlowAnalyzer') as analyzer,
+                  patch.object(command, 'write', return_value='report.md'),
+                  contextlib.redirect_stdout(io.StringIO())):
+                command.main(['a.avi', 'out', '--instrument', '.447', '.12',
+                              '1.34', '--dark', '30', '--spherical', *option])
+            analyzer.assert_called_once_with(dict(INSTRUMENT, **own), 30.,
+                                             0., 8)
 
 
 if __name__ == '__main__':  # pragma: no cover

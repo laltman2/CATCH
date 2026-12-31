@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from CATCH.video.FlowPipeline import Results
+from CATCH.video.FlowAnalyzer import Results
 
 BLUE, GRAY, FAINT = '#2a78d6', '#777777', '#aaaaaa'
 
@@ -18,8 +18,8 @@ def write(results: Results, directory: str | Path) -> Path:
 
     Parameters
     ----------
-    results : CATCH.video.FlowPipeline.Results
-        From :meth:`CATCH.video.FlowPipeline.FlowPipeline.run`.
+    results : CATCH.video.FlowAnalyzer.Results
+        From :meth:`CATCH.video.FlowAnalyzer.FlowAnalyzer.analyze`.
     directory : str | pathlib.Path
         Where to write ``particles.csv``, ``fits.csv``, ``detections.csv``,
         ``summary.json``, ``report.md`` and ``summary.png``.  It is made if
@@ -53,7 +53,7 @@ def describe(results: Results) -> str:
 
     Parameters
     ----------
-    results : CATCH.video.FlowPipeline.Results
+    results : CATCH.video.FlowAnalyzer.Results
         The results of a video.
 
     Returns
@@ -69,7 +69,7 @@ def describe(results: Results) -> str:
         f'{s["frames"]} frames, {s["detections"]} detections, '
         f'{s["particles"]} particles: {status}.  Flow: '
         f'{abs(s["speed"]):.1f} pixels per frame along {s["axis"]}.', '',
-        f'Pipeline: {s["pipeline"]}.  Corrections: '
+        f'Analyzer: {s["analyzer"]}.  Corrections: '
         f'{"; ".join(s["corrections"]) or "none"}.', '',
         '## Checks', '', *[f'- {text}' for text in s['checks']], '',
         '## Warnings', '',
@@ -104,7 +104,7 @@ def draw(results: Results, path: str | Path) -> None:
 
     Parameters
     ----------
-    results : CATCH.video.FlowPipeline.Results
+    results : CATCH.video.FlowAnalyzer.Results
         The results of a video.
     path : str | pathlib.Path
         The image to write.

@@ -21,12 +21,12 @@ the shape (frames, rows, columns):
 
 .. code-block:: python
 
-   from CATCH.video import FlowPipeline, write
+   from CATCH.video import FlowAnalyzer, write
 
    if __name__ == '__main__':          # it starts other processes
-       pipeline = FlowPipeline(
+       analyzer = FlowAnalyzer(
            dict(wavelength=0.447, magnification=0.120, n_m=1.34), dark=30)
-       results = pipeline.run('flow.avi')
+       results = analyzer.analyze('flow.avi')
        print(results.particles)
        write(results, 'results')
 
@@ -82,11 +82,43 @@ nearly as good), ``limit`` (the solution is at the end of the range) and
 ``fits.csv`` has a row for each fit in each frame, and ``detections.csv`` one for
 each detection.
 
+.. _video-spherical:
+
+A microscope with spherical aberration
+--------------------------------------
+Spherical aberration moves the rings, and the sizes are then wrong by several
+percent or more, often without a sign in the report but many ``doubtful``
+particles.  Add ``--spherical``:
+
+.. code-block:: sh
+
+   python -m CATCH.video flow.avi results --instrument 0.447 0.120 1.34 \
+       --dark 30 --spherical
+
+The aberration is measured from the particles of the video
+(:doc:`calibration`), and the starts and the fits use it.  With
+``--spherical 1.5`` the given value is used, for a microscope that has been
+measured.  From Python:
+
+.. code-block:: python
+
+   from CATCH.video import AberratedFlowAnalyzer
+
+   if __name__ == '__main__':
+       analyzer = AberratedFlowAnalyzer(
+           dict(wavelength=0.447, magnification=0.120, n_m=1.34), dark=30)
+       results = analyzer.analyze('flow.avi')
+       print(analyzer.calibration)
+
+The instrument can have a ``spherical``, which is then used.  If the
+measurement is doubtful, the report says so and why.  The accuracy is in
+:ref:`evaluation-calibration`.
+
 .. _video-subclass:
 
 A microscope that is not ideal
 ------------------------------
-:class:`~CATCH.video.FlowPipeline.FlowPipeline` assumes an ideal microscope.
+:class:`~CATCH.video.FlowAnalyzer.FlowAnalyzer` assumes an ideal microscope.
 It reports what does not agree with that and corrects nothing.  The report
 tells what to look for:
 
@@ -99,8 +131,11 @@ tells what to look for:
 A correction belongs in a subclass, which overrides one of the hooks and
 names what it does in ``corrections``, for the report:
 
+* ``characterize()``: what to learn about the microscope from the video, before
+  the analysis;
 * ``optimizer()``: how the microscope records the hologram of a sphere;
 * ``normalize()``: the images from the gray levels;
+* ``background()``: the background of a whole video;
 * ``estimate()``: the starts of the fits.
 
 This one describes a microscope whose rings have less contrast than those of
@@ -109,13 +144,13 @@ an ideal one, by a factor that has been measured:
 .. code-block:: python
 
    from pylorenzmie.analysis import RadialOptimizer
-   from CATCH.video import FlowPipeline
+   from CATCH.video import FlowAnalyzer
 
    class WeakRings(RadialOptimizer):
        def record(self, field, dx, dy, z_p):
            return 1 + 0.9 * (super().record(field, dx, dy, z_p) - 1)
 
-   class MyMicroscope(FlowPipeline):
+   class MyMicroscope(FlowAnalyzer):
        corrections = ('rings with 90% of the contrast',)
 
        def optimizer(self):

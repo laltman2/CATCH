@@ -19,9 +19,13 @@ from random_models import write_models
 from CATCH import CATCHapp
 from CATCH.customization import calibrate as module
 from CATCH.customization.calibrate import (
-    Calibrator, flatten, minimum, read)
+    Calibrator, flatten, read, weighted_median)
 
-HAVE_PYLORENZMIE = find_spec('pylorenzmie') is not None
+try:
+    from pylorenzmie.analysis import RadialOptimizer
+    HAVE_OPTIMIZER = RadialOptimizer is not None
+except ImportError:
+    HAVE_OPTIMIZER = False
 CAMERA: dict[str, Any] = dict(wavelength=0.640, magnification=0.1732, n_m=1.34)
 SHAPE = (301, 301)
 TRUTH = (180., 1., 1.45)
@@ -38,21 +42,17 @@ def render(spherical: float) -> np.ndarray:
     return np.asarray(model.hologram()).reshape(SHAPE).astype(np.float32)
 
 
-class TestCurves(unittest.TestCase):
+class TestWeightedMedian(unittest.TestCase):
 
-    def test_the_minimum_is_the_vertex_of_a_parabola(self) -> None:
-        values = np.linspace(-4, 4, 17)
-        self.assertAlmostEqual(minimum(values, (values - 1.2) ** 2), 1.2)
+    def test_equal_weights(self) -> None:
+        for values in ([3., 1., 2.], [4., 1., 3., 2.]):
+            self.assertEqual(
+                weighted_median(np.array(values), np.full(len(values), .1)),
+                np.median(values))
 
-    def test_a_minimum_at_the_end_is_the_end(self) -> None:
-        values = np.linspace(-4, 4, 17)
-        self.assertEqual(minimum(values, values), -4.)
-        self.assertEqual(minimum(values, -values), 4.)
-
-    def test_a_flat_curve_has_a_minimum(self) -> None:
-        curve = np.array([2., 1., 1., 1., 2.])
-        self.assertTrue(np.isfinite(minimum(np.arange(5.), curve)))
-        self.assertEqual(minimum(np.arange(5.), np.zeros(5)), 0.)
+    def test_what_has_no_weight_does_not_count(self) -> None:
+        self.assertEqual(weighted_median(np.array([1., 5., 6., 7.]),
+                                         np.array([3., 1., 0., 1.])), 1.)
 
 
 class CalibratorCase(unittest.TestCase):
@@ -69,57 +69,59 @@ class CalibratorCase(unittest.TestCase):
 
 class TestResult(CalibratorCase):
 
-    def result(self, logs: np.ndarray) -> module.Calibration:
-        count = len(logs)
+    def result(self, own: Any, error: Any = .1) -> module.Calibration:
+        '''Of particles that prefer some aberrations'''
+        own, error = np.broadcast_arrays(np.asarray(own, float), error)
         return self.calibrator._result(
-            pd.DataFrame(dict(framenum=0, x_p=np.zeros(count),
-                              y_p=np.zeros(count))),
-            np.exp(logs), np.zeros((count, len(self.calibrator.values), 3)))
+            [(0, 0., 0.)] * len(own),
+            [(s, e, *TRUTH) for s, e in zip(own, error, strict=True)],
+            len(own))
 
-    def test_the_values_span_the_range_of_the_network(self) -> None:
+    def test_the_limit(self) -> None:
         self.app.instrument['n_m'] = 1.40
-        values = self.calibrator.values
-        self.assertEqual(len(values), 17)
-        self.assertAlmostEqual(values[-1], 4. * (1.34 / 1.40) ** 4, places=6)
-        self.assertAlmostEqual(values[8], 0.)
+        self.assertAlmostEqual(self.calibrator.limit,
+                               4. * (1.34 / 1.40) ** 4, places=6)
 
-    def test_a_network_of_a_smaller_range_limits_the_values(self) -> None:
+    def test_a_network_of_a_smaller_range(self) -> None:
         path = Path(self.app.estimator.height_model) / 'configuration.json'
         config = json.loads(path.read_text())
         path.write_text(json.dumps(dict(config, spherical=2.)))
-        values = self.calibrator.values
-        self.assertAlmostEqual(values[-1], 2., places=6)
-        # a wavelength is not a fraction of the range
-        self.assertAlmostEqual(
-            self.calibrator._rise(.1 * values ** 2, 0.), .1, places=6)
+        self.assertAlmostEqual(self.calibrator.limit, 2., places=6)
 
-    def test_a_clear_minimum(self) -> None:
-        own = 1.2 + np.random.default_rng(1).normal(scale=.2, size=(30, 1))
-        result = self.result(.1 * (self.calibrator.values - own) ** 2)
-        self.assertAlmostEqual(result.spherical, own.mean(), places=6)
-        self.assertAlmostEqual(result.uncertainty, .2 / np.sqrt(30),
-                               delta=.015)
+    def test_the_particles_agree(self) -> None:
+        own = 1.2 + np.random.default_rng(1).normal(scale=.2, size=400)
+        result = self.result(own)
+        self.assertAlmostEqual(result.spherical, float(np.median(own)))
+        self.assertAlmostEqual(result.uncertainty, 1.25 * .2 / 20.,
+                               delta=.002)
         self.assertEqual(result.problem, '')
-        np.testing.assert_allclose(result.particles.spherical, own[:, 0])
         self.assertNotIn('Doubtful', str(result))
 
-    def test_a_shallow_minimum_is_doubtful(self) -> None:
-        curve = .001 * (self.calibrator.values - 1.) ** 2
-        result = self.result(np.tile(curve, (30, 1)))
-        self.assertIn('hardly depends', result.problem)
+    def test_particles_that_do_not_determine_it_do_not_count(self) -> None:
+        result = self.result([1.] * 12 + [4.] * 30, [.1] * 12 + [20.] * 30)
+        self.assertAlmostEqual(result.spherical, 1.)
+        self.assertEqual(result.problem, '')
+        few = self.result([1.] * 3 + [1.1] * 30, [.1] * 3 + [20.] * 30)
+        self.assertIn('only about 3 of the particles', few.problem)
+
+    def test_no_particle_determines_it(self) -> None:
+        result = self.result([1., 2.], np.inf)
+        self.assertTrue(np.isnan(result.spherical))
+        self.assertIn('do not depend', result.problem)
+
+    def test_particles_that_disagree_are_doubtful(self) -> None:
+        result = self.result(np.linspace(-1., 3., 20))
+        self.assertIn('scatter by', result.problem)
         self.assertIn('Doubtful', str(result))
 
-    def test_the_end_of_the_range_is_doubtful(self) -> None:
-        result = self.result(np.tile(-self.calibrator.values, (30, 1)))
-        self.assertIn('beyond', result.problem)
-        self.assertTrue(np.isnan(result.uncertainty))
+    def test_beyond_the_range_is_doubtful(self) -> None:
+        self.assertIn('no more than 4.00', self.result([4.5] * 20).problem)
 
     def test_few_particles_are_doubtful(self) -> None:
-        curve = .1 * (self.calibrator.values - 1.) ** 2
-        self.assertEqual(self.result(curve[None]).problem,
-                         'only 1 particle')
+        self.assertEqual(self.result([1.]).problem, 'only 1 particle')
 
 
+@unittest.skipUnless(HAVE_OPTIMIZER, 'pylorenzmie 4.2 is not installed')
 class TestCalibrator(CalibratorCase):
 
     def calibrate(self, images: Any, found: int = 1, **kwargs: Any
@@ -130,26 +132,34 @@ class TestCalibrator(CalibratorCase):
             return pd.DataFrame(dict(x_p=[150.] * found, y_p=[150.] * found))
 
         def estimate(image: Any, x: Any, *_: Any, **__: Any) -> pd.DataFrame:
-            wrong = (300., 2., 1.6)
+            wrong, near = (300., 2., 1.6), (184., 1.03, 1.44)
             return pd.DataFrame(dict(snr=[500.] * len(x),
-                                     starts=[[wrong, TRUTH]] * len(x)))
+                                     starts=[[wrong, near]] * len(x)))
         with patch.object(self.app, 'localizer', features), \
                 patch.object(self.app.estimator, 'estimate', estimate):
             return self.calibrator(images, **kwargs)
 
-    @unittest.skipUnless(HAVE_PYLORENZMIE, 'pylorenzmie is not installed')
     def test_finds_the_aberration(self) -> None:
         for spherical in (-2.2, 0., 1.3):
             with self.subTest(spherical=spherical):
                 result = self.calibrate(render(spherical))
-                self.assertAlmostEqual(result.spherical, spherical, delta=.15)
+                self.assertAlmostEqual(result.spherical, spherical, delta=.03)
                 row = result.particles.iloc[0]
-                self.assertEqual((row.z_p, row.a_p, row.n_p), TRUTH)
+                self.assertAlmostEqual(row.z_p, TRUTH[0], delta=.5)
+                self.assertAlmostEqual(row.a_p, TRUTH[1], delta=.005)
+                self.assertAlmostEqual(row.n_p, TRUTH[2], delta=.002)
+                self.assertLess(row.error, .1)
 
-    @unittest.skipUnless(HAVE_PYLORENZMIE, 'pylorenzmie is not installed')
     def test_several_images(self) -> None:
+        self.calibrator.workers = 2
         result = self.calibrate([render(1.)] * 2)
         self.assertEqual(result.particles.framenum.tolist(), [0, 1])
+        self.assertAlmostEqual(result.spherical, 1., delta=.03)
+
+    def test_an_older_pylorenzmie(self) -> None:
+        with patch.dict(sys.modules, {'pylorenzmie.analysis': None}), \
+                self.assertRaisesRegex(ImportError, '4.2'):
+            self.calibrator(np.ones(SHAPE, np.float32))
 
     def test_no_particle(self) -> None:
         for images in ([], np.ones(SHAPE, np.float32)):
@@ -241,8 +251,7 @@ class TestRead(unittest.TestCase):
         path = str(self.path / 'image.png')
         Image.fromarray(np.full((4, 5), 100, np.uint8)).save(path)
         result = module.Calibration(
-            1.5, .1, '', pd.DataFrame(dict(spherical=[1.], misfit=[2.])),
-            pd.DataFrame(index=range(12)))
+            1.5, .1, '', pd.DataFrame(index=range(12)))
         with patch.object(module, 'CATCHapp') as app, \
                 patch.object(module, 'Calibrator') as calibrator, \
                 contextlib.redirect_stdout(io.StringIO()) as out:

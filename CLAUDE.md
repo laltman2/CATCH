@@ -97,7 +97,7 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   Estimator gets the height that places them from `networks.HeightNet`, loaded
   only then; the fits keep the coefficient, and the ONNX export refuses it;
   `AberratedModel`: the profiles that an aberrated microscope records, for the
-  calibrator and the training of the HeightNet).
+  training of the HeightNet).
   Shapes are
   padded to fixed chunks so compiled kernels are not rebuilt.
 - `models/localizer/`, `models/estimator/`, `models/height/` — the trained
@@ -138,9 +138,11 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   `benchmarks/`.
 - `customization/calibrate.py` — `Calibrator(app)(images)` (`python -m
   CATCH.customization.calibrate FILES --instrument W M N`): the `spherical` of
-  a microscope from all the particles, by a scan of the Estimator; every value
-  is compared on the same recorded rings (`Estimator.compare`); `problem` says
-  why a result is doubtful.
+  a microscope from all the particles: each is fitted with its own aberration
+  (`descend`, along the valley where the height makes up for it, from five
+  starts of the Estimator), and the result is their median, weighted by how
+  well each determines it; `problem` says why a result is doubtful. Needs
+  pylorenzmie 4.2 (`RadialOptimizer`).
 - `customization/options.py` — the command-line options that mean the same in
   several commands (`--instrument`); those of the training commands are in
   `training/common.py`.  `evaluation/detect_images.py` keeps a copy because it
@@ -151,14 +153,19 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   a refinement of the centers and the radial profiles as one ONNX graph that
   OpenCV runs; no Lorenz-Mie check, no resizing, no saturation mask. Tests run
   the file if OpenCV or ONNX Runtime is installed, as in CI.
-- `video/` — `FlowPipeline(instrument, dark).run(video)` and `python -m
+- `video/` — `FlowAnalyzer(instrument, dark).analyze(video)` and `python -m
   CATCH.video VIDEO OUT --instrument W M N`: the particles of a flow (the
   `video` extra: numba, matplotlib, pylorenzmie 4.2 for `RadialOptimizer`;
   FFmpeg; `import CATCH` does not load it, a test checks). It assumes an ideal
   microscope and corrects nothing: a correction goes in a subclass that
-  overrides a hook (`optimizer`, `normalize`, `estimate`) and names it in
-  `corrections`. `background.py` (moving median), `profiles.py` (each pixel to
-  the nearest particle; averages directly on the rings of the network),
+  overrides a hook (`characterize`, `optimizer`, `normalize`, `background`,
+  `estimate`) and names it in `corrections`. `AberratedFlowAnalyzer`
+  (`--spherical [VALUE]`) is the first: it measures the aberration of the video
+  with the `Calibrator` if the instrument has none. An *analyzer* takes a video
+  and gives what is resolved in time or averaged over a trajectory; there is no
+  class for the video itself. `background.py` (moving median), `profiles.py`
+  (each pixel to the nearest particle; averages directly on the rings of the
+  network),
   `linking.py`, `fitting.py` (one particle in several views, all on the same
   kind of solution; `ring_contrast`), `reading.py`, `report.py`. The network
   runs in the main process while others polish centers and measure profiles;

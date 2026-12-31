@@ -74,16 +74,18 @@ it and, where there is one, what would reopen it. What changed for users is in
   particle** (2026-12-28). With a coefficient of 1 or 3 where it is 2, the
   radius is off by 1.8 to 2.5%, less than with no correction (4.3%).
 - **A separate step measures the coefficient, from all the particles**
-  (2026-12-29, `customization/calibrate.py`). It belongs to the microscope, and
-  a scan with the Estimator finds it within 0.1 in simulation, so it needs no
-  network of its own.
-- **The calibrator compares all the values on the same recorded rings, within
-  the box of 10 bright rings** (2026-12-29). The misfit that the Estimator
-  reports is measured on rings that move with the value, and on the 3 um flow
-  videos it falls toward -4. With all the rings of the profiles, out to 1280
-  reference pixels, it falls toward +4 on all three; many of those rings are
-  at angles that the objective does not collect. In simulation, neither
-  matters much.
+  (2026-12-29, `customization/calibrate.py`). It belongs to the microscope, so it
+  needs no network of its own.
+- **Each particle is fitted with its own coefficient, and the result is their
+  weighted median** (2026-12-31). The first version scanned the coefficient with
+  the Estimator and took the minimum of the mean misfit. It was off by up to 0.10
+  in simulation, where the fits are off by up to 0.025, and on oil droplets it
+  went to the end of the range or missed the value of silica spheres by up to
+  1.6 (now 0.3 to 0.7). A free coefficient in an ordinary fit stays where it
+  starts, because the height makes up for it: the fit has to go along the
+  valley, from several starts. Without the weights, faint and distant particles,
+  which hardly depend on the coefficient, spoil the scatter (4.6 and not 0.6
+  on a recorded video).
 - **The aberration of the 3 um flow videos is open** (2026-12-28). Fits of 48
   particles with one shared coefficient prefer 2 to 3, by 4 to 5% of the cost
   and for every particle, but then find a radius of 1.60 um or more where
@@ -91,7 +93,11 @@ it and, where there is one, what would reopen it. What changed for users is in
 
 ## Videos
 
-- **The pipeline assumes an ideal microscope, and corrections are subclasses**
+- **What takes a video is an analyzer, and a video has no class of its own**
+  (2026-12-31). A particle crosses many frames, so its results do not belong to
+  a frame, and the frames of a long video do not fit in memory. A list-like
+  interface to the file would add nothing.
+- **The analyzer assumes an ideal microscope, and corrections are subclasses**
   (2026-12-31). Corrections that were tuned to one recording did not carry over
   to the next. The core is judged on ideal scenes and reports what does not
   agree with an ideal microscope.
@@ -110,6 +116,11 @@ it and, where there is one, what would reopen it. What changed for users is in
   A recorded video of a crowded, slow flow has 193 tracks and not 444. The
   results do not depend on how much a wrong height counts, from 3 to 5 of the 6
   that end a link.
+
+- **The aberrated analyzer and the calibrator are one measurement**
+  (2026-12-31). `AberratedFlowAnalyzer` gives frames of its video to the
+  `Calibrator`. With the measured value 96 to 98% of simulated particles have a
+  radius within 1%, as with the true one; without a correction 3 to 6%.
 
 ## ONNX file
 

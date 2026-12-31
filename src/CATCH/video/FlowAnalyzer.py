@@ -16,9 +16,9 @@ The steps:
 6. **Checks.**  The views of a particle test the errors, and the contrast of
    the rings tests the microscope.
 
-:class:`FlowPipeline` assumes an ideal microscope.  It reports what it finds
+:class:`FlowAnalyzer` assumes an ideal microscope.  It reports what it finds
 wrong and corrects nothing.  What a real one needs goes in a subclass that
-overrides a *hook* and says so in :attr:`FlowPipeline.corrections`.
+overrides a *hook* and says so in :attr:`FlowAnalyzer.corrections`.
 '''
 from __future__ import annotations
 
@@ -42,6 +42,7 @@ from pylorenzmie.analysis import RadialOptimizer
 from pylorenzmie.theory import LorenzMie
 
 from CATCH.CATCHapp import CATCHapp
+from CATCH.lib.profiles import isolate
 from CATCH.Localizer import polish
 from CATCH.video import profiles
 from CATCH.video.background import MovingMedian, median
@@ -73,7 +74,7 @@ _THREADS = ('OMP_NUM_THREADS', 'NUMBA_NUM_THREADS', 'OPENBLAS_NUM_THREADS',
 
 @dataclass
 class Results:
-    '''What a pipeline finds in a video
+    '''What a analyzer finds in a video
 
     Attributes
     ----------
@@ -105,7 +106,7 @@ class _Movie:
     pool: ProcessPoolExecutor
 
 
-class FlowPipeline:
+class FlowAnalyzer:
     '''Characterizes the particles in a video
 
     Parameters
@@ -128,6 +129,8 @@ class FlowPipeline:
     ----------
     corrections : tuple of str
         For a subclass: what it corrects, for the report.
+    aberrated : bool
+        For a subclass: it uses the ``spherical`` of the instrument.
     radius : float
         Of the holograms that are analyzed [wavelengths in vacuum].
     reach : float
@@ -148,6 +151,7 @@ class FlowPipeline:
     '''
 
     corrections: tuple[str, ...] = ()
+    aberrated = False
     radius = 112.8
     reach = 35.
     margin = 16.
@@ -162,6 +166,10 @@ class FlowPipeline:
                  polarization: float = 0.,
                  workers: int = 8,
                  app: CATCHapp | None = None) -> None:
+        if instrument.get('spherical') and not self.aberrated:
+            raise ValueError('FlowAnalyzer is for an ideal microscope: use '
+                             'AberratedFlowAnalyzer for one with a spherical '
+                             'aberration')
         self.instrument = {k: float(v) for k, v in instrument.items()}
         self.dark = dark
         self.polarization = polarization
@@ -210,6 +218,21 @@ class FlowPipeline:
         return ((levels - dark) / np.maximum(background, 1.)
                 ).astype(np.float32)
 
+    def background(self, levels: np.ndarray) -> np.ndarray:
+        '''The background of a whole video, without the dark level
+
+        Parameters
+        ----------
+        levels : numpy.ndarray, shape (frames, rows, columns)
+            Gray levels of the camera.
+
+        Returns
+        -------
+        background : numpy.ndarray, shape (rows, columns)
+            The median of some of the frames.
+        '''
+        return median(levels[_spread(len(levels), WHOLE)]) - (self.dark or 0.)
+
     def estimate(self, measured: Sequence[profiles.Profile | None]
                  ) -> list[list[tuple[float, float, float]]]:
         '''Starts of fits for some particles
@@ -241,17 +264,30 @@ class FlowPipeline:
             starts[i] = s
         return starts
 
+    def characterize(self, levels: np.ndarray, saturation: int) -> None:
+        '''Learn about the microscope from the video, before the analysis
+
+        An ideal microscope has nothing to be learned.
+
+        Parameters
+        ----------
+        levels : numpy.ndarray, shape (frames, rows, columns)
+            Gray levels of the camera.
+        saturation : int
+            The level at which a pixel counts as saturated.
+        '''
+
     # The analysis
 
     def __call__(self, video: str | Path | np.ndarray,
                  frames: int = 0) -> Results:
         '''Characterizes the particles in a video
 
-        Equivalent to :meth:`run`.
+        Equivalent to :meth:`analyze`.
         '''
-        return self.run(video, frames)
+        return self.analyze(video, frames)
 
-    def run(self, video: str | Path | np.ndarray,
+    def analyze(self, video: str | Path | np.ndarray,
             frames: int = 0) -> Results:
         '''Characterizes the particles in a video
 
@@ -308,6 +344,7 @@ class FlowPipeline:
             else:
                 levels, saturation = read_video(video, directory / 'levels',
                                                 frames)
+            self.characterize(levels, saturation)
             path = directory / 'images'
             images = np.memmap(path, np.float16, 'w+', shape=levels.shape)
             pool = self._pool(path, levels.shape)
@@ -422,8 +459,7 @@ class FlowPipeline:
         levels, count = movie.levels, len(movie.levels)
         dark = self.dark or 0.
         moving = MovingMedian(levels)
-        fixed = (median(levels[np.linspace(0, count - 1, min(count, WHOLE))
-                               .astype(int)]) - dark if whole else None)
+        fixed = self.background(levels) if whole else None
 
         def prepare(start: int) -> tuple[np.ndarray, int]:
             stop, parts, hits = min(start + BLOCK, count), [], 0
@@ -565,7 +601,7 @@ class FlowPipeline:
                     noise=v.noise, signal=v.signal))
         particles = pd.DataFrame(rows)
         summary = dict(
-            about, pipeline=type(self).__name__,
+            about, analyzer=type(self).__name__,
             corrections=list(self.corrections), instrument=self.instrument,
             polarization=self.polarization, dark=self.dark,
             detections=len(p), stationary=int(p.stationary.sum()),
@@ -700,6 +736,11 @@ class FlowPipeline:
         return checks, warnings
 
 
+def _spread(count: int, most: int) -> np.ndarray:
+    '''Indexes of up to ``most`` of ``count`` frames, evenly spaced'''
+    return np.linspace(0, count - 1, min(count, most)).astype(int)
+
+
 class _Clock:
     '''Seconds that the steps take'''
 
@@ -793,8 +834,8 @@ def _ready() -> None:
 
 
 def _isolated(frame: int, k: int, centers: np.ndarray) -> np.ndarray:
-    return profiles.isolate(_shared['images'][frame], k, centers,
-                            _shared['radius'], _shared['reach'])
+    return isolate(_shared['images'][frame], k, centers,
+                   _shared['radius'], _shared['reach'])
 
 
 def _look(frames: list[tuple[int, np.ndarray]], guard: float

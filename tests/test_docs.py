@@ -41,7 +41,7 @@ try:            # there is no flow.avi: the examples only call the pipeline
 except ImportError:
     pass
 else:
-    CATCH.video.FlowPipeline.run = lambda self, video: mock.Mock()
+    CATCH.video.FlowAnalyzer.analyze = lambda self, video: mock.Mock()
     CATCH.video.write = lambda results, directory: None
 names = dict(__name__='__main__', raw=raw.astype(float), dark=0.,
              background=np.full(raw.shape, 100.), frames=[raw])

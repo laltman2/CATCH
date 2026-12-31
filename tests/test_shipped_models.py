@@ -100,6 +100,11 @@ class TestSphericalAberration(unittest.TestCase):
         from pylorenzmie.theory import DistortedLorenzMie, Sphere
 
         from CATCH.customization.calibrate import Calibrator
+        try:
+            from pylorenzmie.analysis import RadialOptimizer
+            self.assertTrue(RadialOptimizer)
+        except ImportError:
+            self.skipTest('pylorenzmie 4.2 is not installed')
         camera = dict(wavelength=0.640, magnification=0.1732, n_m=1.34)
         model = DistortedLorenzMie(spherical=1.8)
         model.instrument.properties = camera
@@ -111,7 +116,7 @@ class TestSphericalAberration(unittest.TestCase):
         app = CATCHapp(instrument=camera, device='cpu', compile=False)
         result = Calibrator(app)(image)
         self.assertEqual(len(result.particles), 2)
-        self.assertAlmostEqual(result.spherical, 1.8, delta=.25)
+        self.assertAlmostEqual(result.spherical, 1.8, delta=.02)
 
 
 if __name__ == '__main__':  # pragma: no cover
