@@ -47,6 +47,9 @@ Repository = "https://github.com/laltman2/CATCH"
 fit   = ["pylorenzmie>=3.18.0"]
 # synthetic data, training and the evaluation harness
 train = ["pylorenzmie>=3.18.0"]
+# videos of particles in a flow (CATCH.video); it also needs FFmpeg.  Its fit,
+# RadialOptimizer, is newer than pylorenzmie 4.1
+video = ["pylorenzmie[numba]>=4.2.0", "matplotlib>=3.8"]
 # writing CATCH to an ONNX file (customization.export)
 onnx  = ["onnx>=1.16", "torch>=2.5"]
 dev   = ["pytest", "pytest-cov", "ruff"]

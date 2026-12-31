@@ -39,7 +39,8 @@ autodoc_default_options = {
 }
 
 # The documentation is built without PyTorch and pylorenzmie
-autodoc_mock_imports = ['torch', 'pylorenzmie']
+autodoc_mock_imports = [
+    'torch', 'pylorenzmie', 'numba', 'scipy', 'matplotlib']
 
 intersphinx_mapping = {
     'python': ('https://docs.python.org/3', None),

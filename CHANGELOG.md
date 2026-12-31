@@ -4,6 +4,18 @@ All notable changes to CATCH are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [3.1.0] - unreleased
+
+### Added
+
+* `CATCH.video` and `python -m CATCH.video`: from a video of particles in a
+  flow, and the microscope, to the size and the refractive index of every
+  particle, with checks of the errors and of the microscope.  `FlowPipeline`
+  assumes an ideal microscope, and a subclass describes another one.  Needs
+  the `video` extra, pylorenzmie 4.2 and FFmpeg.  A video of 1146 frames of
+  1024 x 1280 pixels with 564 particles takes less than two minutes on an
+  Apple M1 Pro.
+
 ## [3.0.0] - unreleased
 
 CATCH 3 keeps the interface (`CATCHapp.analyze` returns a DataFrame with one

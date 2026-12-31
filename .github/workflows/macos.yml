@@ -40,7 +40,7 @@ jobs:
           cache-dependency-path: pyproject.toml
       - name: Install package and test dependencies
         run: >
-          pip install -e ".[dev,train,onnx]"
+          pip install -e ".[dev,train,onnx,video]"
           "opencv-python-headless>=5" onnxruntime
       - name: Run tests
         run: python -m pytest --tb=short -q

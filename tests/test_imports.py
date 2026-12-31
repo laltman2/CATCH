@@ -37,6 +37,9 @@ class TestFirstImport(unittest.TestCase):
             with self.subTest(module=module):
                 if "No module named 'pylorenzmie'" in error:
                     self.skipTest('pylorenzmie is not installed')
+                if module.startswith('CATCH.video') and (
+                        'RadialOptimizer' in error or 'numba' in error):
+                    self.skipTest('the video extra is not installed')
                 self.assertEqual(error, '')
 
     def test_the_modules_are_found(self) -> None:

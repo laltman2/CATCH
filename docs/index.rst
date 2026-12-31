@@ -40,8 +40,10 @@ results before relying on them (:doc:`evaluation`).
    architecture/index
    conventions
    calibration
+   video
    training
    export
    evaluation
    api/catch
+   api/video
    api/models

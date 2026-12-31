@@ -29,18 +29,27 @@ PLACEHOLDER = re.compile(r'^\w+ = \.\.\.( .*)?$', re.MULTILINE)
 RUNNER = r'''
 import json
 import sys
+from unittest import mock
 
 import numpy as np
 from PIL import Image
 
 raw = np.asarray(Image.open('docs/images/test_image_large.png').convert('L'))
+OPTIONAL = 'pylorenzmie', 'onnx', 'cv2', 'numba', 'matplotlib'
+try:            # there is no flow.avi: the examples only call the pipeline
+    import CATCH.video
+except ImportError:
+    pass
+else:
+    CATCH.video.FlowPipeline.run = lambda self, video: mock.Mock()
+    CATCH.video.write = lambda results, directory: None
 names = dict(__name__='__main__', raw=raw.astype(float), dark=0.,
              background=np.full(raw.shape, 100.), frames=[raw])
 for number, source in enumerate(json.load(sys.stdin), start=1):
     try:
         exec(compile(source, f'<example {number}>', 'exec'), names)
-    except ModuleNotFoundError as error:
-        if error.name not in ('pylorenzmie', 'onnx', 'cv2'):
+    except ImportError as error:
+        if (error.name or '').split('.')[0] not in OPTIONAL:
             raise
         print(f'skipped {number}: {error}', file=sys.stderr)
 '''

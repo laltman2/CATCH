@@ -89,6 +89,28 @@ it and, where there is one, what would reopen it. What changed for users is in
   and for every particle, but then find a radius of 1.60 um or more where
   the nominal one is 1.5 um. The certified size of the spheres would decide.
 
+## Videos
+
+- **The pipeline assumes an ideal microscope, and corrections are subclasses**
+  (2026-12-31). Corrections that were tuned to one recording did not carry over
+  to the next. The core is judged on ideal scenes and reports what does not
+  agree with an ideal microscope.
+- **The fit uses all the pixels, averaged in small sectors**
+  (pylorenzmie's `RadialOptimizer`, 2026-12-31). It takes 0.11 s where a fit of
+  the same pixels one by one takes 2.9 s, with the same precision.
+- **The starts come from the shipped Estimator, with profiles that average all
+  the pixels** (2026-12-31). On ideal scenes a fit from them reaches what a fit
+  from the truth reaches for 97% of the particles at 0.120 um per pixel and 95%
+  at 0.048. Averages directly on the rings of the network are needed: with
+  profiles interpolated from rings of one pixel it was 69% for large particles.
+- **A wrong height does not cut a track** (2026-12-31). The height of a
+  detection is an estimate that is sometimes quite wrong. When it could veto a
+  link, a simulated particle in a slow flow (0.5 to 3 pixels per frame, 3% wrong
+  heights) was cut into 3 or 4 tracks, and now it is one, without a wrong link.
+  A recorded video of a crowded, slow flow has 193 tracks and not 444. The
+  results do not depend on how much a wrong height counts, from 3 to 5 of the 6
+  that end a link.
+
 ## ONNX file
 
 - **The file leaves out the Lorenz-Mie check** (2026-12-28). It keeps the

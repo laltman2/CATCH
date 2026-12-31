@@ -150,13 +150,15 @@ class TestMedia(unittest.TestCase):
 
 
 class TestLightImport(unittest.TestCase):
-    '''Importing CATCH loads neither pylorenzmie nor the training code.'''
+    '''Importing CATCH loads neither pylorenzmie nor the training code
+    nor the video pipeline.'''
 
     def test_import_is_light(self) -> None:
         code = ('import sys, CATCH; '
                 'bad = [m for m in ("pylorenzmie", '
                 '"CATCH.customization.training", '
-                '"CATCH.customization.evaluation", "CATCH.lib.fitter") '
+                '"CATCH.customization.evaluation", "CATCH.lib.fitter", '
+                '"CATCH.video", "numba", "matplotlib") '
                 'if m in sys.modules]; '
                 'print(bad)')
         result = subprocess.run([sys.executable, '-c', code],
