@@ -23,11 +23,13 @@ try:
     from CATCH.customization.calibrate import Calibration
     from CATCH.lib.profiles import isolate
     from CATCH.video import (
-        AberratedFlowAnalyzer, FlowAnalyzer, background, fitting, linking)
+        AberratedFlowAnalyzer, FlowAnalyzer, TwoPassFlowAnalyzer, background,
+        fitting, linking)
     from CATCH.video import __main__ as command
     from CATCH.video import profiles, reading, report
     # the module, which the class of the same name hides
     FP = importlib.import_module('CATCH.video.FlowAnalyzer')
+    TP = importlib.import_module('CATCH.video.TwoPassFlowAnalyzer')
 except ImportError as error:
     raise unittest.SkipTest(f'needs the video extra: {error}') from error
 
@@ -441,6 +443,35 @@ class TestAnalyzer(unittest.TestCase):
         self.assertEqual(analyzer.corrections,
                          ('spherical aberration of +1.50 wavelengths',))
 
+    def test_the_neighbors_are_subtracted(self) -> None:
+        levels, truth = make_video(every=5)         # 65 pixels apart
+        analyzer = self.make(kind=TwoPassFlowAnalyzer)
+        errors, left = [], []
+        for passes in (1, 2):
+            analyzer.passes, analyzer.app.next = passes, 0
+            analyzer.app.truth = truth
+            fits = analyzer.analyze(levels[:60]).fits
+            errors.append(np.median(abs(fits.a_p - SPHERE[1])))
+            left.append(fits.noise.median())
+        self.assertLess(errors[1], 1.05 * errors[0])
+        self.assertLess(left[1], .9 * left[0])
+
+    def test_a_particle_without_neighbors_is_fitted_once(self) -> None:
+        analyzer = self.make(kind=TwoPassFlowAnalyzer)
+        p = pd.DataFrame(dict(neighbor=[np.inf]))
+        fits: Any = {0: SimpleNamespace(), 1: 'no solution'}
+        self.assertIs(analyzer._again(None, p, {0: [0], 1: [0]}, fits), fits)
+
+    def test_the_kinds_of_analyzer(self) -> None:
+        self.assertIs(command.kind_of(False, False), FlowAnalyzer)
+        self.assertIs(command.kind_of(True, False), AberratedFlowAnalyzer)
+        self.assertIs(command.kind_of(False, True), TwoPassFlowAnalyzer)
+        both = command.kind_of(True, True)(
+            dict(INSTRUMENT, spherical=1.5), 10.,
+            app=cast(Any, Networks(self.truth)))
+        self.assertIsInstance(both, TwoPassFlowAnalyzer)
+        self.assertEqual(both.optimizer().spherical, 1.5)
+
     def test_nothing_is_found(self) -> None:
         analyzer = self.make()
         analyzer.app.truth = {}
@@ -529,6 +560,40 @@ class TestInProcess(unittest.TestCase):
         self.assertIn('ValueError', FP._fit(
             [(0, 0, self.centers - 900., [SPHERE], 1.)]))
         FP._ready()
+
+    def test_the_second_pass(self) -> None:
+        # two spheres, whose fields add before the camera records them
+        spheres = [np.array([110., 120., *SPHERE]),
+                   np.array([190., 150., 210., 1.1, 1.42])]
+        y, x = np.mgrid[:SHAPE[0], :SHAPE[1]].astype(float)
+        fields = [optimizer().field(v[2:], 400.)(
+            x.ravel() - v[0], y.ravel() - v[1]) for v in spheres]
+        both = optimizer().record(fields[0] + fields[1], x, y, 0.).reshape(SHAPE)
+        images = FP._shared['images']
+        path = Path(images.filename)
+        for name in (path, path.with_name('left')):
+            np.memmap(name, np.float16, 'w+', shape=(1, *SHAPE))[:] = both
+        left = np.memmap(path.with_name('left'), np.float16, 'r',
+                         shape=(1, *SHAPE))
+        TP._subtract((path.with_name('left'), 0, spheres))
+        near = np.hypot(x - 150., y - 135.) < 100.
+        self.assertGreater(both[near].std(), .1)
+        self.assertLess(left[0][near].std(), .005)
+        # the second sphere is not quite right when it is subtracted
+        TP._subtract((path.with_name('left'), 0,
+                      [spheres[0], spheres[1] * [1., 1., 1., 1.002, 1.]]))
+        fits = TP._fit_alone((path.with_name('left'), [(0, spheres[0], 1.)]))
+        np.testing.assert_allclose(fits.views[0].values[3:], SPHERE[1:],
+                                   rtol=.003)
+        self.assertIsNone(TP._fit_alone(
+            (path.with_name('left'), [(0, spheres[0] - [900., 0, 0, 0, 0],
+                                       1.)])))
+
+    def test_a_particle_is_placed(self) -> None:
+        near = 1.002 * np.array(SPHERE)
+        values = TP._locate((0, 0, self.centers + .2, near))
+        np.testing.assert_allclose(values[:2], [140., 130.], atol=.05)
+        self.assertIsNone(TP._locate((0, 0, self.centers - 900., near)))
 
     def test_ring(self) -> None:
         contrast, _ = FP._ring(

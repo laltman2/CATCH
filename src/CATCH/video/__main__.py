@@ -11,7 +11,36 @@ import numpy as np
 
 from CATCH.customization.options import (
     add_instrument_option, instrument_from_option)
-from CATCH.video import AberratedFlowAnalyzer, FlowAnalyzer, write
+from CATCH.video import (
+    AberratedFlowAnalyzer, FlowAnalyzer, TwoPassFlowAnalyzer, write)
+
+
+def kind_of(aberrated: bool, two_pass: bool) -> type[FlowAnalyzer]:
+    '''The analyzer for a microscope and a sample
+
+    Parameters
+    ----------
+    aberrated : bool
+        The microscope has a spherical aberration.
+    two_pass : bool
+        The holograms of the neighbors are to be subtracted.
+
+    Returns
+    -------
+    kind : type
+        A subclass of :class:`~CATCH.video.FlowAnalyzer.FlowAnalyzer`, or of
+        both of its subclasses.
+    '''
+    if not aberrated:
+        return TwoPassFlowAnalyzer if two_pass else FlowAnalyzer
+    if not two_pass:
+        return AberratedFlowAnalyzer
+
+    class AberratedTwoPassFlowAnalyzer(TwoPassFlowAnalyzer,
+                                       AberratedFlowAnalyzer):
+        '''Subtracts the neighbors in an aberrated microscope'''
+
+    return AberratedTwoPassFlowAnalyzer
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -38,6 +67,9 @@ def main(argv: list[str] | None = None) -> None:
                         help='spherical aberration of the microscope '
                         '[wavelengths]; without a value, it is measured '
                         'from the video')
+    parser.add_argument('--two-pass', action='store_true',
+                        help='fit again without the holograms of the '
+                        'neighbors, for particles that overlap')
     parser.add_argument('--frames', type=int, default=0,
                         help='analyze the first frames only')
     parser.add_argument('--workers', type=int, default=8,
@@ -46,7 +78,7 @@ def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format='%(message)s')
     instrument = instrument_from_option(a.instrument)
     assert instrument is not None
-    kind = FlowAnalyzer if a.spherical is None else AberratedFlowAnalyzer
+    kind = kind_of(a.spherical is not None, a.two_pass)
     if a.spherical is not None and np.isfinite(a.spherical):
         instrument['spherical'] = a.spherical
     analyzer = kind(instrument, a.dark, a.polarization, a.workers)

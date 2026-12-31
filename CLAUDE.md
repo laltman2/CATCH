@@ -160,9 +160,11 @@ as attributes: get a module with `importlib.import_module('CATCH.Localizer')`
   FFmpeg; `import CATCH` does not load it, a test checks). It assumes an ideal
   microscope and corrects nothing: a correction goes in a subclass that
   overrides a hook (`characterize`, `optimizer`, `normalize`, `background`,
-  `estimate`) and names it in `corrections`. `AberratedFlowAnalyzer`
+  `estimate`, `fit`) and names it in `corrections`. `AberratedFlowAnalyzer`
   (`--spherical [VALUE]`) is the first: it measures the aberration of the video
-  with the `Calibrator` if the instrument has none. An *analyzer* takes a video
+  with the `Calibrator` if the instrument has none. `TwoPassFlowAnalyzer`
+  (`--two-pass`) overrides `fit`: it subtracts the fitted neighbors and fits
+  again; a class can inherit from both. An *analyzer* takes a video
   and gives what is resolved in time or averaged over a trajectory; there is no
   class for the video itself. `background.py` (moving median), `profiles.py`
   (each pixel to the nearest particle; averages directly on the rings of the

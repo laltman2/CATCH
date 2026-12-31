@@ -288,13 +288,15 @@ def main(argv: list[str] | None = None) -> None:
     argv : list[str] | None
         Command line.  Default: None, ``sys.argv``
     '''
-    from CATCH.video import AberratedFlowAnalyzer, FlowAnalyzer
+    from CATCH.video.__main__ import kind_of
     parser = argparse.ArgumentParser(
         description=(__doc__ or '').split('\n')[0])
     parser.add_argument('out', type=Path, help='directory for the results')
     parser.add_argument('--flows', nargs='+', choices=FLOWS,
                         default=list(FLOWS))
     parser.add_argument('--workers', type=int, default=8)
+    parser.add_argument('--two-pass', action='store_true',
+                        help='with the TwoPassFlowAnalyzer')
     parser.add_argument('--videos', type=Path, default=None,
                         help='directory that keeps the simulated videos')
     a = parser.parse_args(argv)
@@ -314,8 +316,7 @@ def main(argv: list[str] | None = None) -> None:
         # the analyzer is not told the aberration
         optics = {k: v for k, v in flow.instrument.items()
                   if k != 'spherical'}
-        kind = (AberratedFlowAnalyzer if 'spherical' in flow.instrument
-                else FlowAnalyzer)
+        kind = kind_of('spherical' in flow.instrument, a.two_pass)
         analyzer = kind(optics, DARK, workers=a.workers)
         start = time.perf_counter()
         results = analyzer.analyze(levels)

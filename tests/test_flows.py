@@ -14,9 +14,9 @@ import numpy as np
 import pandas as pd
 
 try:
-    import CATCH.video
     from CATCH.customization.evaluation import flows
     from CATCH.customization.evaluation.flows import Flow, identify, score
+    from CATCH.video import __main__ as command
 except ImportError as error:
     raise unittest.SkipTest(f'needs the video extra: {error}') from error
 
@@ -131,8 +131,8 @@ class TestCommand(unittest.TestCase):
             SMALL.instrument, spherical=1.)))
         with (tempfile.TemporaryDirectory() as d,
               patch.dict(flows.FLOWS, kinds, clear=True),
-              patch.object(CATCH.video, 'FlowAnalyzer') as ideal,
-              patch.object(CATCH.video, 'AberratedFlowAnalyzer') as moved,
+              patch.object(command, 'FlowAnalyzer') as ideal,
+              patch.object(command, 'AberratedFlowAnalyzer') as moved,
               contextlib.redirect_stdout(io.StringIO())):
             for kind in (ideal, moved):
                 kind.return_value.analyze.return_value = found(SMALL.truth())

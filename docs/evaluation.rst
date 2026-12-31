@@ -343,6 +343,8 @@ six results are reported as doubtful.
 
 The fits of 50 particles take about 10 s on an Apple M1 Pro with 6 processes.
 
+.. _evaluation-videos:
+
 Videos
 ------
 
@@ -373,10 +375,35 @@ of the whole image to finish; *right* are within 1% and 0.003; *wrong* are not
 right by more than three times the stated errors.
 
 The errors that remain are mostly of 1 to 3% in the radius of a small particle
-(0.4 to 1 um) whose rings overlap those of a neighbor, which the analyzer cuts
-out but does not subtract.  In a slow flow the neighbors stay the same, which is
-probably why more frames do not help.  At 0.048 um/px a hologram is as large as the image, and
-nearly all of them overlap.
+(0.4 to 1 um) whose rings overlap those of a neighbor.  The analyzer cuts out the
+pixels nearest to a neighbor, but does not subtract its rings.  In a slow flow
+the neighbors stay the same, which is probably why more frames do not help.  At
+0.048 um/px a hologram is as large as the image, and nearly all of them overlap.
+
+``--two-pass`` scores the :ref:`analyzer that subtracts the neighbors
+<video-two-pass>`.  *Characterized* are the particles that are trusted and right,
+as a share of all those in the flow, with one pass and with two:
+
+============= ======== ======== ======== ======== ======== ======== ======== ========
+..            Trusted           Right             Wrong             Characterized
+------------- ----------------- ----------------- ----------------- -----------------
+Passes        1        2        1        2        1        2        1        2
+============= ======== ======== ======== ======== ======== ======== ======== ========
+``usual``     85%      96%      97%      99%      0%       0%       86%      97%
+``fine``      67%      83%      76%      87%      6%       3%       57%      77%
+``red``       85%      89%      90%      94%      3%       5%       79%      85%
+``crowded``   65%      86%      82%      88%      5%       3%       57%      80%
+``fast``      90%      99%      92%      96%      2%       3%       84%      96%
+``slow``      78%      97%      79%      86%      14%      11%      61%      83%
+``small``     41%      47%      86%      88%      4%       3%       34%      39%
+``aberrated`` 83%      95%      92%      94%      5%       4%       80%      93%
+============= ======== ======== ======== ======== ======== ======== ======== ========
+
+The second pass makes the analysis 1.4 to 2 times as long.  The stated errors
+are still too small in crowded flows, by a factor of up to 2.  On two recorded
+videos it does less: of 564 droplets of silicone oil 221 are ``ok`` and not 219,
+with the same agreement among the frames, and of 131 silica spheres 27 and not
+19.
 
 With 36 to 130 particles in a flow, a share is uncertain by 3 to 8%.  The tables
 are in ``benchmarks/flows-3.1.0``.  The analysis takes 0.2 to 0.5 s per frame

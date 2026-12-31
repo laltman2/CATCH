@@ -5,10 +5,15 @@ The guide is :doc:`../video`.
 
 .. autoclass:: CATCH.video.FlowAnalyzer.FlowAnalyzer
    :members: analyze, characterize, optimizer, normalize, background, estimate,
-             unit
+             fit, unit
 
 .. autoclass:: CATCH.video.AberratedFlowAnalyzer.AberratedFlowAnalyzer
    :members: characterize, optimizer
+
+.. autoclass:: CATCH.video.TwoPassFlowAnalyzer.TwoPassFlowAnalyzer
+   :members: fit
+
+.. autoclass:: CATCH.video.FlowAnalyzer.Movie
 
 .. autoclass:: CATCH.video.FlowAnalyzer.Results
 

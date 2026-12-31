@@ -98,10 +98,22 @@ class Results:
 
 
 @dataclass
-class _Movie:
-    '''A video that is being analyzed'''
-    levels: np.ndarray                  # gray levels
-    images: np.ndarray                  # normalized
+class Movie:
+    '''A video that is being analyzed
+
+    Attributes
+    ----------
+    levels : numpy.ndarray
+        Gray levels, of the shape (frames, rows, columns).
+    images : numpy.memmap
+        The normalized images, a file that the processes share.
+    saturation : int
+        The level at which a pixel counts as saturated.
+    pool : concurrent.futures.ProcessPoolExecutor
+        The processes.
+    '''
+    levels: np.ndarray
+    images: np.memmap
     saturation: int
     pool: ProcessPoolExecutor
 
@@ -264,6 +276,35 @@ class FlowAnalyzer:
             starts[i] = s
         return starts
 
+    def fit(self, movie: Movie, detections: pd.DataFrame,
+            plan: Mapping[int, Sequence[int]]) -> dict[int, Fits | str]:
+        '''Fits of all the particles
+
+        Parameters
+        ----------
+        movie : Movie
+            The images, and the processes for the work.
+        detections : pandas.DataFrame
+            Of all the frames, with ``framenum``, ``x_p``, ``y_p``, ``track``,
+            ``starts`` and ``snr``.
+        plan : mapping
+            For each particle, the rows of the detections to be fitted.
+
+        Returns
+        -------
+        fits : dict
+            For each particle, a :class:`~CATCH.video.fitting.Fits` with a
+            view for each of those rows, or why there is none.
+        '''
+        p = detections
+        margin, near = self.margin * self.unit, 1.08 * self.reach * self.unit
+        rank = (p.snr * np.minimum(p.edge / (2.5 * margin), 1.)
+                * np.minimum(p.neighbor / (1.5 * near), 1.))
+        centers = _centers(p)
+        tasks = [[(*centers[i], p.starts[i], float(rank[i])) for i in rows]
+                 for rows in plan.values()]
+        return dict(zip(plan, movie.pool.map(_fit, tasks), strict=True))
+
     def characterize(self, levels: np.ndarray, saturation: int) -> None:
         '''Learn about the microscope from the video, before the analysis
 
@@ -288,7 +329,7 @@ class FlowAnalyzer:
         return self.analyze(video, frames)
 
     def analyze(self, video: str | Path | np.ndarray,
-            frames: int = 0) -> Results:
+                frames: int = 0) -> Results:
         '''Characterizes the particles in a video
 
         Parameters
@@ -316,7 +357,7 @@ class FlowAnalyzer:
             clock.lap('detect')
             plan = self._plan(p)
             logger.info('%d detections, %d particles', len(p), len(plan))
-            fits = self._fit(movie, p, plan)
+            fits = self.fit(movie, p, plan)
             clock.lap('fit')
             contrast = self._contrast(movie, p, plan, fits, about['axis'])
             clock.lap('check')
@@ -329,7 +370,7 @@ class FlowAnalyzer:
 
     @contextmanager
     def _opened(self, video: str | Path | np.ndarray,
-                frames: int) -> Iterator[_Movie]:
+                frames: int) -> Iterator[Movie]:
         '''The video, a file for its normalized images and the processes'''
         directory = Path(tempfile.mkdtemp(prefix='catch_'))
         pool = None
@@ -348,7 +389,7 @@ class FlowAnalyzer:
             path = directory / 'images'
             images = np.memmap(path, np.float16, 'w+', shape=levels.shape)
             pool = self._pool(path, levels.shape)
-            yield _Movie(levels, images, saturation, pool)
+            yield Movie(levels, images, saturation, pool)
         finally:
             if pool is not None:
                 pool.shutdown(cancel_futures=True)
@@ -375,7 +416,7 @@ class FlowAnalyzer:
 
     # Detection
 
-    def _find(self, movie: _Movie) -> tuple[pd.DataFrame, dict[str, Any]]:
+    def _find(self, movie: Movie) -> tuple[pd.DataFrame, dict[str, Any]]:
         '''The detections in all the frames, linked, and how it was done'''
         count = len(movie.levels)
         # a particle has to leave its place while the background is taken
@@ -404,7 +445,7 @@ class FlowAnalyzer:
                        background='whole video' if whole else 'moving median',
                        saturated=saturated)
 
-    def _linked(self, movie: _Movie, whole: bool, slow: float
+    def _linked(self, movie: Movie, whole: bool, slow: float
                 ) -> tuple[pd.DataFrame, str, float, float] | None:
         '''The detections with their tracks, the axis and the speed of the
         flow and the share of saturated pixels; None as from _detect'''
@@ -416,7 +457,7 @@ class FlowAnalyzer:
             raise ValueError('no particles were found in the video')
         return *link(p), saturated
 
-    def _detect(self, movie: _Movie, whole: bool, slow: float
+    def _detect(self, movie: Movie, whole: bool, slow: float
                 ) -> tuple[pd.DataFrame, float] | None:
         '''Normalizes the images and finds the particles in them
 
@@ -454,7 +495,7 @@ class FlowAnalyzer:
         self._propose(looks)
         return _detections(looks), saturated / movie.levels.size
 
-    def _preparer(self, movie: _Movie, whole: bool) -> Any:
+    def _preparer(self, movie: Movie, whole: bool) -> Any:
         '''A function that normalizes the images of a block'''
         levels, count = movie.levels, len(movie.levels)
         dark = self.dark or 0.
@@ -507,18 +548,7 @@ class FlowAnalyzer:
             plan[int(number)] = rows[np.unique(k)].tolist()
         return plan
 
-    def _fit(self, movie: _Movie, p: pd.DataFrame,
-             plan: dict[int, list[int]]) -> dict[int, Fits | str]:
-        '''The fits of each particle, or why there are none'''
-        margin, near = self.margin * self.unit, 1.08 * self.reach * self.unit
-        rank = (p.snr * np.minimum(p.edge / (2.5 * margin), 1.)
-                * np.minimum(p.neighbor / (1.5 * near), 1.))
-        centers = _centers(p)
-        tasks = [[(*centers[i], p.starts[i], float(rank[i])) for i in rows]
-                 for rows in plan.values()]
-        return dict(zip(plan, movie.pool.map(_fit, tasks), strict=True))
-
-    def _contrast(self, movie: _Movie, p: pd.DataFrame,
+    def _contrast(self, movie: Movie, p: pd.DataFrame,
                   plan: dict[int, list[int]], fits: dict[int, Fits | str],
                   axis: str) -> dict[str, float]:
         '''Contrast of the rings and fitted radius along the flow

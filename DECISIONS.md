@@ -117,6 +117,17 @@ it and, where there is one, what would reopen it. What changed for users is in
   results do not depend on how much a wrong height counts, from 3 to 5 of the 6
   that end a link.
 
+- **The second pass is a subclass, and not the default** (2026-12-31).
+  `TwoPassFlowAnalyzer` subtracts the fitted holograms of the neighbors, with
+  their interference, and fits again. In all eight simulated flows more of the
+  particles are trusted and right (57 to 80% in the crowded one, 86 to 97% in
+  the usual one), for 1.4 to 2 times the time. Two recorded videos gain little:
+  219 to 221 of 564 droplets are `ok`, and 19 to 27 of 131 silica spheres, whose
+  images depart from the ideal in other ways. The pixels nearest to a neighbor
+  are used again after the subtraction: when they stayed cut out, fewer
+  particles were characterized (77 and not 79% in the crowded flow). A third
+  pass gave 84% there and was not adopted, because it takes as long again;
+  `passes` sets it.
 - **The aberrated analyzer and the calibrator are one measurement**
   (2026-12-31). `AberratedFlowAnalyzer` gives frames of its video to the
   `Calibrator`. With the measured value 96 to 98% of simulated particles have a

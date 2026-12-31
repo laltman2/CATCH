@@ -13,7 +13,9 @@ All notable changes to CATCH are recorded here. The format follows
   particle, with checks of the errors and of the microscope.  `FlowAnalyzer`
   assumes an ideal microscope, and a subclass describes another one:
   `AberratedFlowAnalyzer` (`--spherical`) one with spherical aberration, which it
-  measures from the video itself if it is not given.  Needs
+  measures from the video itself if it is not given.  `TwoPassFlowAnalyzer`
+  (`--two-pass`) subtracts the holograms of the neighbors and fits again, for
+  particles that overlap.  Needs
   the `video` extra, pylorenzmie 4.2 and FFmpeg.  A video of 1146 frames of
   1024 x 1280 pixels with 564 particles takes less than two minutes on an
   Apple M1 Pro.

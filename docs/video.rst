@@ -82,6 +82,34 @@ nearly as good), ``limit`` (the solution is at the end of the range) and
 ``fits.csv`` has a row for each fit in each frame, and ``detections.csv`` one for
 each detection.
 
+.. _video-two-pass:
+
+Particles that overlap
+----------------------
+The rings of a hologram reach farther than the distance between the particles
+of most samples.  The pixels nearest to a neighbor are left out of a fit, but
+the outer rings of the neighbor are still in the others, and change the size by
+up to a few percent.  ``--two-pass`` fits all the particles, subtracts from each
+image the holograms of the neighbors that it has found, with their interference,
+and fits again:
+
+.. code-block:: sh
+
+   python -m CATCH.video flow.avi results --instrument 0.447 0.120 1.34 \
+       --dark 30 --two-pass
+
+It takes longer, and more of the particles can be characterized
+(:ref:`evaluation-videos`).  It can be combined with ``--spherical``.  From
+Python it is :class:`~CATCH.video.TwoPassFlowAnalyzer.TwoPassFlowAnalyzer`, and
+for an aberrated microscope a class that inherits from both:
+
+.. code-block:: python
+
+   from CATCH.video import AberratedFlowAnalyzer, TwoPassFlowAnalyzer
+
+   class MyAnalyzer(TwoPassFlowAnalyzer, AberratedFlowAnalyzer):
+       pass
+
 .. _video-spherical:
 
 A microscope with spherical aberration
@@ -136,7 +164,8 @@ names what it does in ``corrections``, for the report:
 * ``optimizer()``: how the microscope records the hologram of a sphere;
 * ``normalize()``: the images from the gray levels;
 * ``background()``: the background of a whole video;
-* ``estimate()``: the starts of the fits.
+* ``estimate()``: the starts of the fits;
+* ``fit()``: the fits of all the particles.
 
 This one describes a microscope whose rings have less contrast than those of
 an ideal one, by a factor that has been measured:
